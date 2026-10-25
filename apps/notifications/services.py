@@ -2,7 +2,6 @@ import logging
 import os
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.utils import translation
 from django.utils.translation import gettext, gettext_noop
 
@@ -11,7 +10,7 @@ from apps.notifications.models import (
     Notification,
     NotificationPreference,
 )
-from apps.users.emails import notification_email_html
+from apps.users.emails import notification_email_html, send_html_email
 
 TRANSACTIONAL_EVENTS = {
     "booking_confirmed",
@@ -43,13 +42,17 @@ TRANSACTIONAL_EVENTS = {
 }
 DEFAULT_CHANNELS = ("email", "push", "inapp")
 
+# Events whose email carries the club's cancellation terms: the messages that
+# confirm a reservation (client change request).
+CLAUSE_EVENTS = {"booking_confirmed", "payment_cash_on_arrival"}
+
 # Message templates keyed by event type. The msgid (English) is the canonical
 # string; titles/bodies are localized with ``gettext`` using the user's
 # ``language_code`` and then interpolated with the event ``data`` params.
 MESSAGE_TEMPLATES = {
     "booking_confirmed": (
         gettext_noop("Booking confirmed"),
-        gettext_noop("Your booking for {court} on {date} at {time} is confirmed."),
+        gettext_noop("Your booking for {court} on {date} at {time} ({duration} min) is confirmed."),
     ),
     "booking_cancelled": (
         gettext_noop("Booking cancelled"),
@@ -84,7 +87,7 @@ MESSAGE_TEMPLATES = {
     "payment_cash_on_arrival": (
         gettext_noop("Pay at the venue"),
         gettext_noop(
-            "Your booking for {court} on {date} at {time} is confirmed. "
+            "Your booking for {court} on {date} at {time} ({duration} min) is confirmed. "
             "You chose to pay {amount} at the club — pay at the counter and "
             "staff will mark your reservation as paid."
         ),
@@ -206,6 +209,20 @@ class NotificationService:
         return title, body
 
     @staticmethod
+    def _cancellation_clauses(user, event_type):
+        """Cancellation terms for the emails that confirm a reservation.
+
+        Localized with the same language the notification body used.
+        """
+        if event_type not in CLAUSE_EVENTS:
+            return None
+        from apps.policies.services import PolicyService
+
+        lang = getattr(user, "language_code", None) or "es"
+        with translation.override(lang):
+            return PolicyService.cancellation_clauses()
+
+    @staticmethod
     def notify(user, event_type, title="", body="", data=None):
         data = data or {}
         if not title and not body:
@@ -216,13 +233,19 @@ class NotificationService:
         channels = NotificationService.channels_for(user, event_type)
         if "email" in channels:
             try:
-                send_mail(
+                clauses = NotificationService._cancellation_clauses(user, event_type)
+                email_body = body
+                if clauses and clauses[1]:
+                    # Email only: the in-app notice and the push stay short.
+                    email_body = (
+                        f"{body}\n\n{clauses[0]}\n" + "\n".join(f"- {line}" for line in clauses[1])
+                    )
+                send_html_email(
                     title,
-                    body,
-                    settings.DEFAULT_FROM_EMAIL,
-                    [user.email],
-                    fail_silently=False,
-                    html_message=notification_email_html(title, body),
+                    email_body,
+                    notification_email_html(title, body, clauses=clauses),
+                    user.email,
+                    from_addr=settings.DEFAULT_FROM_EMAIL,
                 )
             except Exception:
                 logging.getLogger(__name__).exception(
@@ -299,13 +322,12 @@ class NotificationService:
 
         if venue and venue.booking_alert_email:
             try:
-                send_mail(
+                send_html_email(
                     title,
                     body,
-                    settings.DEFAULT_FROM_EMAIL,
-                    [venue.booking_alert_email],
-                    fail_silently=False,
-                    html_message=notification_email_html(title, body),
+                    notification_email_html(title, body),
+                    venue.booking_alert_email,
+                    from_addr=settings.DEFAULT_FROM_EMAIL,
                 )
             except Exception:
                 logging.getLogger(__name__).exception(

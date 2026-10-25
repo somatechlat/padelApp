@@ -92,7 +92,7 @@ class TestLocalizedMessages:
         NotificationService.notify(
             user,
             "booking_confirmed",
-            data={"court": "C1", "date": "2026-08-15", "time": "10:00", "booking_id": 1},
+            data={"court": "C1", "date": "2026-08-15", "time": "10:00", "duration": 90, "booking_id": 1},
         )
         n = Notification.objects.get(user=user, event_type="booking_confirmed")
         assert n.title == "Reserva confirmada"
@@ -107,7 +107,7 @@ class TestLocalizedMessages:
         NotificationService.notify(
             user,
             "booking_confirmed",
-            data={"court": "C1", "date": "2026-08-15", "time": "10:00", "booking_id": 1},
+            data={"court": "C1", "date": "2026-08-15", "time": "10:00", "duration": 90, "booking_id": 1},
         )
         n = Notification.objects.get(user=user, event_type="booking_confirmed")
         assert n.title == "Booking confirmed"
@@ -284,7 +284,7 @@ class TestLocalizedMessages:
         NotificationService.notify(
             user,
             "booking_confirmed",
-            data={"court": "C1", "date": "2026-08-15", "time": "10:00", "booking_id": 1},
+            data={"court": "C1", "date": "2026-08-15", "time": "10:00", "duration": 90, "booking_id": 1},
         )
         assert len(mailoutbox) == 1
         mail = mailoutbox[0]
@@ -295,3 +295,74 @@ class TestLocalizedMessages:
         assert "Andes" in payload
         assert "Reserva confirmada" in payload
         assert mail.body.strip(), "the plain-text part must be kept"
+
+
+class TestClientEmailChanges:
+    """Logo, duration and cancellation clauses on the confirmation emails."""
+
+    @staticmethod
+    def _policy():
+        from apps.courts.models import Venue
+        from apps.policies.models import CancellationPolicy
+
+        venue = Venue.objects.create(name="Andes Padel Club")
+        return CancellationPolicy.objects.create(
+            venue=venue, free_window_hours=24, penalty_ratio="0.50", no_show_ratio="1.00"
+        )
+
+    @staticmethod
+    def _confirm_data():
+        return {
+            "court": "Cancha 1",
+            "date": "20/10/2026",
+            "time": "20:00",
+            "duration": 90,
+            "booking_id": 1,
+        }
+
+    def test_every_email_carries_the_inline_logo(self, user, mailoutbox):
+        from apps.notifications.services import NotificationService
+
+        NotificationService.notify(user, "booking_cancelled", data={})
+        assert len(mailoutbox) == 1
+        mail = mailoutbox[0]
+        html = mail.alternatives[0][0]
+        assert "cid:andes-padel-logo" in html
+        cids = [
+            part.get("Content-ID")
+            for part in mail.attachments
+            if hasattr(part, "get_content_type") and part.get_content_type().startswith("image/")
+        ]
+        assert "<andes-padel-logo>" in cids, "the logo image is not attached inline"
+
+    def test_confirmation_email_shows_the_duration(self, user, mailoutbox):
+        from apps.notifications.services import NotificationService
+
+        NotificationService.notify(user, "booking_confirmed", data=self._confirm_data())
+        mail = mailoutbox[0]
+        assert "(90 min)" in mail.body
+        assert "(90 min)" in mail.alternatives[0][0]
+
+    def test_confirmation_email_carries_the_cancellation_clauses(self, user, mailoutbox):
+        from apps.notifications.models import Notification
+        from apps.notifications.services import NotificationService
+
+        self._policy()
+        NotificationService.notify(user, "booking_confirmed", data=self._confirm_data())
+        mail = mailoutbox[0]
+        assert "Condiciones de cancelación" in mail.body
+        assert "24 horas" in mail.body
+        assert "50%" in mail.body
+        assert "100%" in mail.body
+        assert "Condiciones de cancelación" in mail.alternatives[0][0]
+        # The in-app notice and the push keep the short body.
+        n = Notification.objects.get(user=user, event_type="booking_confirmed")
+        assert "Cancelación gratuita" not in n.body
+
+    def test_clauses_only_on_reservation_confirmations(self, user, mailoutbox):
+        from apps.notifications.services import NotificationService
+
+        self._policy()
+        NotificationService.notify(user, "payment_success", data={"amount": "$10"})
+        mail = mailoutbox[0]
+        assert "Condiciones de cancelación" not in mail.body

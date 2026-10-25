@@ -64,7 +64,7 @@ class CourtsAdminView(StaffRequiredMixin, TemplateView):
         court_type = request.POST.get("court_type", "techada")
         venue = Venue.objects.first()
         if not venue:
-            venue = Venue.objects.create(name="Andes Padel Club", address="Quito")
+            venue = Venue.objects.create(name="Andes Padel Club", address="Ambato")
         court = Court(
             venue=venue,
             name=name,
@@ -180,7 +180,7 @@ class CourtsAdminView(StaffRequiredMixin, TemplateView):
         courts = Court.objects.all()
         venue = Venue.objects.first()
         if venue is None:
-            venue = Venue.objects.create(name="Andes Padel Club", address="Quito")
+            venue = Venue.objects.create(name="Andes Padel Club", address="Ambato")
         try:
             with transaction.atomic():
                 # Hours first: every CourtSchedule.save() below validates

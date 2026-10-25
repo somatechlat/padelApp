@@ -132,7 +132,7 @@ LANGUAGES = [
 LOCALE_PATHS = [BASE_DIR / "locale"]
 USE_I18N = True
 USE_TZ = True
-# Club is in Quito (America/Guayaquil, UTC-5). Wall-clock TimeFields (bookings,
+# Club is in Ambato, Tungurahua (America/Guayaquil, UTC-5). Wall-clock TimeFields (bookings,
 # schedules) and "is this slot in the past?" checks must use this zone — not UTC.
 TIME_ZONE = "America/Guayaquil"
 
@@ -230,14 +230,14 @@ API_ORIGIN = "http://127.0.0.1:8000"
 # --- Club profile used by outbound email ---------------------------------------
 # Display values mirror landing/index.html. Settings own them so a deployment
 # changes one place: prod inherits these and only swaps SITE_BASE_URL above.
-CLUB_CITY = "Quito, Ecuador"
-CLUB_ADDRESS = "Rodríguez Labandera y Ernesto Albán esquina"
+CLUB_CITY = "Ambato, Tungurahua, Ecuador"
+CLUB_ADDRESS = "Rodríguez Labandera y Ernesto Albán esquina, a una cuadra de la Av. Víctor Hugo"
 CLUB_WHATSAPP = "099 267 6842"
 CLUB_WHATSAPP_URL = "https://wa.me/593992676842"
 CLUB_EMAIL = "andespadelclub@gmail.com"
 CLUB_INSTAGRAM = "@andespadelec"
 CLUB_INSTAGRAM_URL = "https://instagram.com/andespadelec"
-CLUB_MAPS_URL = "https://maps.google.com/?q=Rodriguez+Labandera+y+Ernesto+Alban+Quito+Ecuador"
+CLUB_MAPS_URL = "https://maps.google.com/?q=-1.268553,-78.632477"
 
 # --- Media / static ------------------------------------------------------------
 MEDIA_URL = "/media/"

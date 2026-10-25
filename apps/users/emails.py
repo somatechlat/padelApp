@@ -5,10 +5,13 @@ Brand palette (same as landing + Flutter app):
   Soft lime #E8EFB0 · Background #F5F7FA · Muted #5B6472
 """
 
+from email.mime.image import MIMEImage
 from html import escape as html_escape
+from pathlib import Path
 
 from django.conf import settings
 from django.core import signing
+from django.core.mail import EmailMultiAlternatives
 from django.urls import reverse
 
 from apps.verification.models import CODE_TTL
@@ -46,6 +49,35 @@ SALT_RESET = "andes.password-reset"
 
 # Display name on every transactional email (From: Andes Pádel <...>)
 FROM_NAME = "Andes Pádel"
+
+# Club logo, embedded inline (CID) on the dark header of every email. The
+# white wordmark sits on the brand #002F48 header; a text fallback stays in
+# the img alt for clients that refuse inline images.
+LOGO_CID = "andes-padel-logo"
+LOGO_PATH = Path(__file__).resolve().parent / "assets" / "logo-white.png"
+
+
+def send_html_email(
+    subject: str, text_body: str, html_body: str, to: str, from_addr: str | None = None
+) -> None:
+    """Send a multipart (text + branded HTML) email with the inline logo.
+
+    Every transactional email goes out through here so the logo cannot be
+    forgotten: the HTML header references ``cid:andes-padel-logo`` and the
+    image travels attached to the very same message.
+    """
+    msg = EmailMultiAlternatives(subject, text_body, from_addr or from_email(), [to])
+    msg.attach_alternative(html_body, "text/html")
+    try:
+        if LOGO_PATH.exists():
+            logo = MIMEImage(LOGO_PATH.read_bytes())
+            logo.add_header("Content-ID", f"<{LOGO_CID}>")
+            logo.add_header("Content-Disposition", "inline", filename=LOGO_PATH.name)
+            msg.attach(logo)
+    except OSError:
+        # A missing logo must never cost the user their verification email.
+        pass
+    msg.send(fail_silently=False)
 
 
 def from_email() -> str:
@@ -128,11 +160,10 @@ def _layout(body: str, title: str, note: str = DEFAULT_FOOTER_NOTE) -> str:
           <!-- Header -->
           <tr>
             <td style="background:{BRAND};padding:28px 32px;">
-              <div style="font-size:22px;font-weight:800;color:#FFFFFF;letter-spacing:0.3px;">
-                Andes <span style="color:{ACCENT};">Pádel</span>
-              </div>
+              <img src="cid:{LOGO_CID}" alt="Andes Pádel" width="96" height="96"
+                   style="display:block;width:96px;height:96px;object-fit:contain;">
               <div style="margin-top:6px;font-size:13px;color:#B7C5CE;letter-spacing:0.4px;">
-                Club de pádel · Quito, Ecuador · {club_hours_text()}
+                Club de pádel · {CLUB_CITY} · {club_hours_text()}
               </div>
             </td>
           </tr>
@@ -218,15 +249,34 @@ def _steps(items: list[str]) -> str:
     return f'<ol style="margin:0 0 18px;padding-left:20px;">{rows}</ol>'
 
 
-def notification_email_html(title: str, body: str) -> str:
+def notification_email_html(title: str, body: str, clauses=None) -> str:
     """Branded HTML body for a transactional notification.
 
     ``title``/``body`` are arbitrary localized strings produced by
     ``NotificationService._localize``, so both are escaped and the body keeps
     its line breaks (booking details come as multi-line text).
+
+    ``clauses`` is an optional ``(heading, [line, ...])`` tuple with the
+    club's cancellation terms, already localized by the caller; it renders as
+    a bordered block under the body (booking confirmations carry it).
     """
     safe_title = html_escape((title or "").strip()) or "Notificaci\u00f3n"
     safe_body = html_escape((body or "").strip())
+    clause_block = ""
+    if clauses and clauses[1]:
+        heading, lines = clauses
+        items = "".join(
+            f'<li style="margin:0 0 8px;color:{BRAND};font-size:14px;line-height:1.55;">'
+            f"{html_escape(line)}</li>"
+            for line in lines
+        )
+        clause_block = f"""
+      <div style="background:{BG};border:1px solid {OUTLINE};border-radius:12px;padding:16px 18px;margin:16px 0 4px;">
+        <div style="font-size:13px;font-weight:700;color:{BRAND};margin-bottom:8px;">
+          {html_escape(heading)}
+        </div>
+        <ul style="margin:0;padding-left:18px;">{items}</ul>
+      </div>"""
     content = f"""
       <div style="font-size:13px;color:{MUTED};letter-spacing:0.5px;text-transform:uppercase;font-weight:700;">
         Notificaci\u00f3n
@@ -236,7 +286,7 @@ def notification_email_html(title: str, body: str) -> str:
       </h1>
       <div style="background:{BG};border-left:4px solid {ACCENT};border-radius:0 12px 12px 0;padding:18px 20px;margin:0 0 8px;">
         <p style="margin:0;font-size:15px;color:{BRAND};line-height:1.7;white-space:pre-wrap;">{safe_body}</p>
-      </div>
+      </div>{clause_block}
       <p style="margin:16px 0 4px;font-size:13px;color:{MUTED};line-height:1.6;">
         Consulta tus reservas y todos tus avisos en la app de <strong>Andes P\u00e1del</strong>.
       </p>

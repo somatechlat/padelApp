@@ -36,7 +36,7 @@ ACCOUNTS = [
 
 VENUE = {
     "name": "Andes Padel Club",
-    "address": "Rodríguez Labandera y Ernesto Albán, Quito",
+    "address": "Rodríguez Labandera y Ernesto Albán esquina, a una cuadra de la Av. Víctor Hugo, Ambato, Tungurahua, Ecuador",
     "timezone": "America/Guayaquil",
     "currency": "USD",
     "phone": "+593 99 267 6842",
@@ -44,7 +44,8 @@ VENUE = {
     "whatsapp_number": "+593992676842",
     "whatsapp_message": "Hola, quiero reservar una cancha",
     "instagram_url": "https://instagram.com/andespadelec",
-    "maps_query": "Rodriguez Labandera y Ernesto Alban, Quito, Ecuador",
+    "maps_query": "Andes Pádel, Rodríguez Labandera y Ernesto Albán esquina, Ambato, Tungurahua, Ecuador",
+    "maps_url": "https://maps.google.com/?q=-1.268553,-78.632477",
     "booking_alert_email": "reservas@andespadelclub.com",
     "booking_alert_push": True,
     "bank_name": "Banco Pichincha",

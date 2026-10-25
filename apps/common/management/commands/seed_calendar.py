@@ -181,7 +181,7 @@ class Command(BaseCommand):
         if venue is None:
             venue = Venue.objects.create(
                 name="Andes Padel Club",
-                address="Rodríguez Labandera y Ernesto Albán, Quito",
+                address="Rodríguez Labandera y Ernesto Albán esquina, a una cuadra de la Av. Víctor Hugo, Ambato, Tungurahua, Ecuador",
                 timezone="America/Guayaquil",
                 currency="USD",
             )

@@ -1,6 +1,6 @@
 # Andes Padel
 
-Booking platform for a padel club in Guayaquil, Ecuador. Currency USD, timezone `America/Guayaquil`, default language Spanish.
+Booking platform for a padel club in Ambato, Tungurahua, Ecuador. Currency USD, timezone `America/Guayaquil`, default language Spanish.
 
 Three surfaces, one repo:
 

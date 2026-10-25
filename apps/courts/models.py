@@ -10,9 +10,10 @@ DEFAULT_LANG = "es"
 # Club operating hours. These are the shipped default AND the fallback used
 # before a Venue row exists — the live value is Venue.daily_open/daily_close,
 # edited from Admin > Canchas, so nothing about the club day is hardcoded
-# anywhere else in the system.
+# anywhere else in the system. 23:00 close so the last game of the day can
+# start at 21:30 (a 90-min booking runs 21:30–23:00).
 DEFAULT_OPEN = dtime(6, 0)
-DEFAULT_CLOSE = dtime(22, 0)
+DEFAULT_CLOSE = dtime(23, 0)
 
 
 def resolve_i18n(data, lang=None, fallback_lang=DEFAULT_LANG):

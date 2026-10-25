@@ -73,7 +73,7 @@ void main() {
     final api = FakeApi()
       ..club = const FakeClub(
         name: 'Andes Padel',
-        address: 'Rodriguez Labandera y Ernesto Alban, Quito',
+        address: 'Rodriguez Labandera y Ernesto Alban, Ambato',
         phone: '0992676842',
         email: 'andespadelclub@gmail.com',
         whatsappNumber: '593992676842',

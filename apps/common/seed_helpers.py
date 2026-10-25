@@ -9,12 +9,9 @@ from apps.courts.models import PromoBanner, Venue
 SEED_ASSETS = Path(__file__).resolve().parent / "seed_assets" / "banners"
 
 CLUB_DEFAULTS = {
-    "address": "Rodríguez Labandera y Ernesto Albán esquina, Quito",
-    "maps_query": "Rodríguez Labandera y Ernesto Albán esquina, Quito",
-    "maps_url": (
-        "https://www.google.com/maps/search/?api=1&query="
-        "Rodr%C3%ADguez+Labandera+y+Ernesto+Alb%C3%A1n+esquina%2C+Quito"
-    ),
+    "address": "Rodríguez Labandera y Ernesto Albán esquina, a una cuadra de la Av. Víctor Hugo, Ambato, Tungurahua, Ecuador",
+    "maps_query": "Andes Pádel, Rodríguez Labandera y Ernesto Albán esquina, Ambato, Tungurahua, Ecuador",
+    "maps_url": "https://maps.google.com/?q=-1.268553,-78.632477",
     "phone": "099 267 6842",
     "email": "andespadelclub@gmail.com",
     "whatsapp_number": "593992676842",

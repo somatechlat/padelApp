@@ -168,13 +168,13 @@ class TestClubHoursAreASetting:
     the hours and expect the rules to move with them.
     """
 
-    def test_shipped_default_is_0600_to_2200(self, venue):
+    def test_shipped_default_is_0600_to_2300(self, venue):
         from apps.courts.models import club_hours
 
-        assert venue.hours_label == "06:00 – 22:00"
+        assert venue.hours_label == "06:00 – 23:00"
         assert club_hours() == (venue.daily_open, venue.daily_close)
         assert f"{venue.daily_open:%H:%M}" == "06:00"
-        assert f"{venue.daily_close:%H:%M}" == "22:00"
+        assert f"{venue.daily_close:%H:%M}" == "23:00"
 
     def test_hours_are_changeable(self, venue):
         from apps.courts.models import club_hours

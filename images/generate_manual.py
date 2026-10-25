@@ -171,7 +171,7 @@ doc.add_heading("1. Introducción", level=1)
 
 doc.add_paragraph(
     "Andes Pádel es un sistema completo de gestión de reservas de canchas de pádel "
-    "diseñado para el complejo deportivo Andes Pádel en Quito, Ecuador. El sistema "
+    "diseñado para el complejo deportivo Andes Pádel en Ambato, Tungurahua, Ecuador. El sistema "
     "comprende una API RESTful (Django 5.2 + DRF), una aplicación móvil Flutter y "
     "dos paneles de administración web."
 )

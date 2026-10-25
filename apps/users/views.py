@@ -1,7 +1,6 @@
 import logging
 
 from django.contrib.auth import get_user_model
-from django.core.mail import EmailMultiAlternatives
 from django.utils.translation import gettext_lazy as _
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
@@ -12,11 +11,11 @@ from rest_framework.views import APIView
 from apps.courts.lang import resolve_request_lang
 from apps.notifications.models import DeviceToken
 from apps.users.emails import (
-    from_email,
     make_token,
     password_reset_email_html,
     password_reset_form_html,
     read_token,
+    send_html_email,
     success_page_html,
     verification_email_html,
     verify_confirm_form_html,
@@ -57,9 +56,8 @@ class SkillLevelListView(generics.ListAPIView):
 
 
 def _send_html_mail(subject: str, text_body: str, html_body: str, to: str) -> None:
-    msg = EmailMultiAlternatives(subject, text_body, from_email(), [to])
-    msg.attach_alternative(html_body, "text/html")
-    msg.send(fail_silently=False)
+    # Shared sender: branded header + inline logo on every email (client item).
+    send_html_email(subject, text_body, html_body, to)
 
 
 def _send_verification_email(user, code) -> None:

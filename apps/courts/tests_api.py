@@ -13,14 +13,14 @@ def venue():
 
     return Venue.objects.create(
         name="Andes Padel",
-        address="Rodríguez Labandera y Ernesto Albán esquina, Quito",
+        address="Rodríguez Labandera y Ernesto Albán esquina, Ambato",
         phone="099 267 6842",
         email="andespadelclub@gmail.com",
         whatsapp_number="593992676842",
         whatsapp_message="Hola, quiero reservar",
         instagram_url="https://instagram.com/andespadelec",
-        maps_query="Rodríguez Labandera y Ernesto Albán esquina, Quito",
-        maps_url="https://www.google.com/maps/search/?api=1&query=Quito",
+        maps_query="Rodríguez Labandera y Ernesto Albán esquina, Ambato",
+        maps_url="https://www.google.com/maps/search/?api=1&query=Ambato",
         home_section_title_i18n={
             "es": "Reserva tu cancha",
             "en": "Book your court",
@@ -76,7 +76,7 @@ class TestClubAPI:
         resp = api_client.get("/api/club/")
         assert resp.status_code == status.HTTP_200_OK
         assert resp.data["name"] == "Andes Padel"
-        assert resp.data["address"] == "Rodríguez Labandera y Ernesto Albán esquina, Quito"
+        assert resp.data["address"] == "Rodríguez Labandera y Ernesto Albán esquina, Ambato"
         assert resp.data["phone"] == "099 267 6842"
         assert resp.data["email"] == "andespadelclub@gmail.com"
         assert resp.data["whatsapp_number"] == "593992676842"

@@ -178,6 +178,7 @@ class PaymentService:
                     "court": booking.court.name,
                     "date": fmt_date(booking.date),
                     "time": fmt_time(booking.start_time),
+                    "duration": booking.duration_minutes,
                     "payment_id": payment.id,
                     "booking_id": booking.id,
                 },

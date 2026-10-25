@@ -8,7 +8,7 @@ that have already been gotten wrong once.
 
 ## 1. What this is
 
-**Andes Padel** — booking platform for a padel club in Guayaquil, Ecuador.
+**Andes Padel** — booking platform for a padel club in Ambato, Tungurahua, Ecuador.
 
 Three surfaces, one repo:
 

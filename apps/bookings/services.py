@@ -123,6 +123,7 @@ class BookingService:
                 "court": booking.court.name,
                 "date": fmt_date(booking.date),
                 "time": fmt_time(booking.start_time),
+                "duration": booking.duration_minutes,
                 "booking_id": booking.id,
             },
         )

@@ -340,8 +340,8 @@ class TestSettingsClubAdmin:
             {
                 "action": "update_club",
                 "name": "Andes Padel Club",
-                "address": "Rodriguez Labandera y Ernesto Alban, Quito",
-                "maps_query": "Andes Padel Quito",
+                "address": "Rodriguez Labandera y Ernesto Alban, Ambato",
+                "maps_query": "Andes Padel Ambato",
                 "maps_url": "https://maps.google.com/?q=Andes",
                 "phone": "099 267 6842",
                 "email": "andespadelclub@gmail.com",

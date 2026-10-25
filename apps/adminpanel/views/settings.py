@@ -128,7 +128,7 @@ class SettingsAdminView(FinanceRequiredMixin, TemplateView):
     def _venue():
         venue = Venue.objects.first()
         if not venue:
-            venue = Venue.objects.create(name="Andes Padel Club", address="Quito")
+            venue = Venue.objects.create(name="Andes Padel Club", address="Ambato")
         return venue
 
     def _action_update_club(self, request):
