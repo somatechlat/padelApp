@@ -9,8 +9,8 @@ class PaymentAdmin(RoleGatedAdmin):
     FINANCIAL = True
     list_display = ("booking", "user", "method", "amount", "currency", "status", "created_at")
     list_filter = ("method", "status")
-    search_fields = ("user__email", "booking__id", "reference", "stripe_payment_intent_id")
-    readonly_fields = ("created_at", "updated_at", "stripe_payment_intent_id", "reference")
+    search_fields = ("user__email", "booking__id", "reference")
+    readonly_fields = ("created_at", "updated_at", "reference")
 
     def has_add_permission(self, request):
         return False

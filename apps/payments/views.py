@@ -1,9 +1,5 @@
-from django.conf import settings
-from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -31,7 +27,10 @@ class BookingPaymentView(APIView):
             ),
             pk=booking_id,
         )
-        method = request.data.get("method", "stripe")
+        # Cash and bank transfer only. Card payments were removed entirely:
+        # there is no card processor in this codebase any more, so an
+        # unrecognised method is a hard 400 rather than a silent fallback.
+        method = request.data.get("method", "")
         valid_methods = {c[0] for c in Payment.Method.choices}
         if method not in valid_methods:
             return Response(
@@ -49,15 +48,8 @@ class BookingPaymentView(APIView):
                 payment = PaymentService.record_cash_on_arrival(booking, booking.price)
             else:
                 payment = PaymentService.record_cash(booking, booking.price)
-        elif method == "transfer":
-            payment = PaymentService.record_transfer(booking, request.data.get("reference", ""))
         else:
-            try:
-                payment = PaymentService.create_intent(booking)
-            except Exception:
-                return Response(
-                    {"detail": _("No se pudo iniciar el pago")}, status=status.HTTP_400_BAD_REQUEST
-                )
+            payment = PaymentService.record_transfer(booking, request.data.get("reference", ""))
         return Response(PaymentSerializer(payment).data, status=status.HTTP_201_CREATED)
 
 
@@ -158,36 +150,3 @@ class PaymentRefundView(APIView):
         serializer.is_valid(raise_exception=True)
         PaymentService.refund(payment, serializer.validated_data["amount"])
         return Response(PaymentSerializer(payment).data)
-
-
-@csrf_exempt
-@require_POST
-def stripe_webhook(request):
-    """Handle Stripe webhooks for payment_intent.payment_failed events."""
-    import stripe
-
-    payload = request.body
-    sig_header = request.META.get("HTTP_STRIPE_SIGNATURE", "")
-    webhook_secret = getattr(settings, "STRIPE_WEBHOOK_SECRET", "")
-    if not webhook_secret:
-        return HttpResponse(status=400)
-    try:
-        event = stripe.Webhook.construct_event(payload, sig_header, webhook_secret)
-    except (stripe.error.SignatureVerificationError, ValueError):
-        return HttpResponse(status=400)
-
-    if event["type"] == "payment_intent.payment_failed":
-        intent = event["data"]["object"]
-        payment = Payment.objects.filter(stripe_payment_intent_id=intent["id"]).first()
-        if payment and payment.status != Payment.Status.FAILED:
-            reason = ""
-            if "last_payment_error" in intent:
-                reason = intent["last_payment_error"].get("message", "")
-            PaymentService.fail(payment, reason)
-    elif event["type"] == "payment_intent.succeeded":
-        intent = event["data"]["object"]
-        payment = Payment.objects.filter(stripe_payment_intent_id=intent["id"]).first()
-        if payment and payment.status not in (Payment.Status.CAPTURED, Payment.Status.CONFIRMED):
-            PaymentService.confirm(payment)
-
-    return HttpResponse(status=200)

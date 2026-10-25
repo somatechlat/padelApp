@@ -83,7 +83,7 @@ class TestRevenueReports:
         Payment.objects.create(
             booking=b1,
             user=user,
-            method=Payment.Method.STRIPE,
+            method=Payment.Method.TRANSFER,
             amount="20.00",
             status=Payment.Status.CAPTURED,
         )
@@ -91,7 +91,7 @@ class TestRevenueReports:
         assert by_court[0]["court"] == "Cancha 1"
         assert float(by_court[0]["total"]) == 20.0
         by_method = ReportService.revenue_by_method(today, today)
-        assert by_method[0]["method"] == "stripe"
+        assert by_method[0]["method"] == "transfer"
 
 
 class TestOperationalReports:

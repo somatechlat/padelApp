@@ -1,5 +1,4 @@
 from datetime import timedelta
-from unittest import mock
 
 import pytest
 from django.utils import timezone
@@ -23,13 +22,25 @@ def confirmed_booking(court, client_user):
 
 
 class TestPaymentAPI:
-    @mock.patch("stripe.PaymentIntent.create")
-    def test_create_payment_intent(self, mock_create, client, confirmed_booking):
-        mock_create.return_value = mock.Mock(id="pi_123", client_secret="cs_sec")
-        resp = client.post(f"/api/bookings/{confirmed_booking.id}/payments/")
+    def test_client_cash_payment_is_recorded_as_on_arrival(self, client, confirmed_booking):
+        """A client choosing cash owes at the venue: the payment is created
+        PENDING, not captured."""
+        resp = client.post(
+            f"/api/bookings/{confirmed_booking.id}/payments/",
+            {"method": "cash", "amount": "12.00"},
+        )
         assert resp.status_code == status.HTTP_201_CREATED
-        assert resp.data["method"] == "stripe"
-        assert resp.data["amount"] == "12.00"
+        assert resp.data["method"] == "cash"
+        assert resp.data["status"] == "pending"
+
+    def test_unrecognized_method_is_a_hard_400(self, client, confirmed_booking):
+        """No silent fallback to another method: unknown methods are refused."""
+        for bad in ("card", "stripe", "", "bitcoin"):
+            resp = client.post(
+                f"/api/bookings/{confirmed_booking.id}/payments/",
+                {"method": bad, "amount": "12.00"},
+            )
+            assert resp.status_code == status.HTTP_400_BAD_REQUEST, bad
 
     def test_client_cannot_confirm_transfer(self, client, confirmed_booking):
         from apps.payments.services import PaymentService

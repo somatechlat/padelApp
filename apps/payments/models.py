@@ -4,7 +4,6 @@ from django.db import models
 
 class Payment(models.Model):
     class Method(models.TextChoices):
-        STRIPE = "stripe", "Tarjeta"
         TRANSFER = "transfer", "Transferencia"
         CASH = "cash", "Efectivo"
 
@@ -27,7 +26,6 @@ class Payment(models.Model):
     amount = models.DecimalField(max_digits=8, decimal_places=2)
     currency = models.CharField(max_length=3, default="USD")
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
-    stripe_payment_intent_id = models.CharField(max_length=128, blank=True)
     reference = models.CharField(max_length=128, blank=True)
     proof_image = models.ImageField(
         upload_to="transfer_proofs/%Y/%m/",

@@ -21,20 +21,7 @@ def confirmed_booking(court, user):
     return booking
 
 
-class TestStripePayments:
-    @mock.patch("stripe.PaymentIntent.create")
-    def test_create_intent_returns_client_secret(self, mock_create, confirmed_booking):
-        from apps.payments.services import PaymentService
-
-        mock_create.return_value = mock.Mock(id="pi_123", client_secret="cs_secret")
-        payment = PaymentService.create_intent(confirmed_booking)
-        assert payment.method == "stripe"
-        assert payment.status == "pending"
-        assert payment.stripe_payment_intent_id == "pi_123"
-        mock_create.assert_called_once()
-        assert mock_create.call_args.kwargs["amount"] == int(confirmed_booking.price * 100)
-        assert mock_create.call_args.kwargs["currency"] == "usd"
-
+class TestPaymentLifecycle:
     def test_confirm_captures_payment(self, confirmed_booking):
         from apps.payments.models import Payment
         from apps.payments.services import PaymentService
@@ -42,10 +29,9 @@ class TestStripePayments:
         payment = Payment.objects.create(
             booking=confirmed_booking,
             user=confirmed_booking.user,
-            method="stripe",
+            method="transfer",
             amount=confirmed_booking.price,
             currency="USD",
-            stripe_payment_intent_id="pi_123",
         )
         PaymentService.confirm(payment)
         payment.refresh_from_db()
@@ -58,7 +44,7 @@ class TestStripePayments:
         payment = Payment.objects.create(
             booking=confirmed_booking,
             user=confirmed_booking.user,
-            method="stripe",
+            method="cash",
             amount=confirmed_booking.price,
             currency="USD",
             status="captured",

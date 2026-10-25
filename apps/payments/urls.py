@@ -7,7 +7,6 @@ from apps.payments.views import (
     PaymentProofUploadView,
     PaymentRefundView,
     PaymentRejectTransferView,
-    stripe_webhook,
 )
 
 app_name = "payments"
@@ -35,5 +34,4 @@ urlpatterns = [
         name="payment-reject-transfer",
     ),
     path("payments/<int:pk>/refund/", PaymentRefundView.as_view(), name="payment-refund"),
-    path("webhooks/stripe/", stripe_webhook, name="stripe-webhook"),
 ]

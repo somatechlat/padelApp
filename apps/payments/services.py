@@ -1,7 +1,6 @@
 import logging
 from decimal import Decimal
 
-from django.conf import settings
 from django.db import transaction
 from django.utils.translation import gettext
 
@@ -11,37 +10,8 @@ from apps.security.services import log_event
 
 logger = logging.getLogger(__name__)
 
-# No card data is ever stored (PCI SAQ-A, NFR-0028): only Stripe PaymentIntent
-# identifiers are persisted.
-
 
 class PaymentService:
-    @staticmethod
-    def create_intent(booking):
-        import stripe
-
-        stripe.api_key = settings.STRIPE_SECRET_KEY
-        intent = stripe.PaymentIntent.create(
-            amount=int(booking.price * 100),
-            currency="usd",
-            metadata={"booking_id": booking.id},
-        )
-        payment = PaymentService.create_stripe_payment(booking, intent)
-        log_event(booking.user, "payment.intent", "Payment", payment.id)
-        return payment
-
-    @staticmethod
-    def create_stripe_payment(booking, intent):
-        return Payment.objects.create(
-            booking=booking,
-            user=booking.user,
-            method=Payment.Method.STRIPE,
-            amount=booking.price,
-            currency="USD",
-            status=Payment.Status.PENDING,
-            stripe_payment_intent_id=intent.id,
-        )
-
     @staticmethod
     def confirm(payment):
         payment.status = Payment.Status.CAPTURED
@@ -280,8 +250,7 @@ class PaymentService:
 
     @staticmethod
     def refund(payment, amount):
-        """Process a refund. For transfer/cash payments, just mark as refunded.
-        For Stripe payments, call the Stripe API first.
+        """Process a refund: transfer/cash payments are marked as refunded.
 
         Bounded: refuses non-positive amounts, amounts above what was captured,
         and a second refund of the same payment.
@@ -303,14 +272,6 @@ class PaymentService:
                 gettext("No se puede reembolsar ${amount} de un pago de ${captured}.").format(
                     amount=amount, captured=captured
                 )
-            )
-        if payment.stripe_payment_intent_id:
-            import stripe
-
-            stripe.api_key = settings.STRIPE_SECRET_KEY
-            stripe.Refund.create(
-                payment_intent=payment.stripe_payment_intent_id,
-                amount=int(amount * 100),
             )
         payment.status = Payment.Status.REFUNDED
         payment.save(update_fields=["status", "updated_at"])

@@ -17,7 +17,6 @@
     <select name="method">
       <option value="">Todos los Metodos</option>
       <option value="transfer" {% if request.GET.method == 'transfer' %}selected{% endif %}>Transferencia Bancaria</option>
-      <option value="stripe" {% if request.GET.method == 'stripe' %}selected{% endif %}>Tarjeta (Stripe)</option>
       <option value="cash" {% if request.GET.method == 'cash' %}selected{% endif %}>Efectivo (Recepcion)</option>
     </select>
 
