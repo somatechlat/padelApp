@@ -279,6 +279,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get partnerName => 'Partner\'s name';
 
   @override
+  String get tournamentCategory => 'Category';
+
+  @override
+  String get tournamentCategoryRequired => 'Select a category';
+
+  @override
   String get registerPending =>
       'Registration saved. Your payment is pending confirmation.';
 

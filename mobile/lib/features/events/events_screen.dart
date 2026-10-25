@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
+import '../../core/friendly_error.dart';
 import '../../core/format.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/state_views.dart';
@@ -22,6 +23,10 @@ class _EventsScreenState extends State<EventsScreen> {
   List<dynamic>? _ligas;
   List<dynamic>? _academia;
   List<dynamic>? _news;
+  // Admin-edited tournament categories. Empty (or failed fetch) hides the
+  // dropdown and nothing is sent — the backend accepts that when no active
+  // category exists.
+  List<dynamic> _categories = const [];
   String? _error;
 
   @override
@@ -59,6 +64,7 @@ class _EventsScreenState extends State<EventsScreen> {
       _safeList(() => api.get('/events/', query: {'category': 'liga'})),
       _safeList(() => api.get('/events/', query: {'category': 'academia'})),
       _safeList(() => api.get('/news/')),
+      _safeList(() => api.get('/tournament-categories/')),
     ]);
     if (!mounted) return;
     setState(() {
@@ -67,6 +73,7 @@ class _EventsScreenState extends State<EventsScreen> {
       _ligas = results[2];
       _academia = results[3];
       _news = results[4];
+      _categories = results[5];
       // Only a total failure is an error state. Partial failures keep the tabs
       // that did load usable; blanking the screen for one dead endpoint would
       // be worse than showing what we have.
@@ -82,37 +89,26 @@ class _EventsScreenState extends State<EventsScreen> {
 
   Future<void> _register(Map<String, dynamic> tournament) async {
     final l10n = AppLocalizations.of(context);
-    final controller = TextEditingController();
     final api = context.read<ApiClient>();
     final id = tournament['id'];
-    final confirmed = await showDialog<bool>(
+    // Active categories from the admin list. With none, the dropdown is hidden
+    // and no category is sent — the backend accepts that.
+    final categories = <Map<String, dynamic>>[
+      for (final c in _categories)
+        if (c is Map<String, dynamic>) c,
+    ];
+    final result = await showDialog<(String, int?)>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.registerNow),
-        content: TextField(
-          controller: controller,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(labelText: l10n.partnerName),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.confirm),
-          ),
-        ],
-      ),
+      builder: (dialogContext) =>
+          _TournamentSignupDialog(l10n: l10n, categories: categories),
     );
-    if (confirmed != true) {
-      controller.dispose();
-      return;
-    }
+    if (result == null) return;
+    final (partnerName, selectedCategoryId) = result;
     try {
-      await api.post('/tournaments/$id/register/',
-          data: {'partner_name': controller.text.trim()});
+      await api.post('/tournaments/$id/register/', data: {
+        'partner_name': partnerName,
+        if (selectedCategoryId != null) 'category_id': selectedCategoryId,
+      });
       final isFree = double.tryParse('${tournament['price']}') == 0;
       if (isFree) {
         await api.post('/tournaments/$id/confirm/');
@@ -122,13 +118,9 @@ class _EventsScreenState extends State<EventsScreen> {
       }
       _load();
     } on DioException catch (e) {
-      final data = e.response?.data;
-      final detail = data is Map ? data['detail'] : null;
-      _showMessage(detail is String && detail.isNotEmpty ? detail : l10n.error);
+      _showMessage(friendlyErrorMessage(e, l10n));
     } catch (_) {
       _showMessage(l10n.error);
-    } finally {
-      controller.dispose();
     }
   }
 
@@ -475,5 +467,101 @@ class _EventsScreenState extends State<EventsScreen> {
       default:
         return status;
     }
+  }
+}
+
+/// Tournament signup dialog: partner name + optional category dropdown.
+///
+/// Owns its [TextEditingController] and pops with `(partnerName, categoryId)`,
+/// so the field never outlives the route's exit animation — disposing a
+/// controller from the caller while the dialog is still unwinding crashes the
+/// TextField rebuild.
+class _TournamentSignupDialog extends StatefulWidget {
+  const _TournamentSignupDialog({required this.l10n, required this.categories});
+
+  final AppLocalizations l10n;
+  final List<Map<String, dynamic>> categories;
+
+  @override
+  State<_TournamentSignupDialog> createState() => _TournamentSignupDialogState();
+}
+
+class _TournamentSignupDialogState extends State<_TournamentSignupDialog> {
+  final TextEditingController _controller = TextEditingController();
+  int? _selectedCategoryId;
+  String? _categoryError;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    final hasCategories = widget.categories.isNotEmpty;
+    return AlertDialog(
+      title: Text(l10n.registerNow),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _controller,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(labelText: l10n.partnerName),
+          ),
+          if (hasCategories) ...[
+            const SizedBox(height: AppSpacing.sm),
+            DropdownButtonFormField<int>(
+              hint: Text(l10n.tournamentCategory),
+              items: [
+                for (final c in widget.categories)
+                  DropdownMenuItem<int>(
+                    value: (c['id'] as num?)?.toInt(),
+                    child: Text((c['name'] as String?) ?? ''),
+                  ),
+              ],
+              onChanged: (value) {
+                setState(() {
+                  _selectedCategoryId = value;
+                  _categoryError = null;
+                });
+              },
+            ),
+            if (_categoryError != null)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                child: Text(
+                  _categoryError!,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (hasCategories && _selectedCategoryId == null) {
+              setState(() {
+                _categoryError = l10n.tournamentCategoryRequired;
+              });
+              return;
+            }
+            Navigator.of(context)
+                .pop((_controller.text.trim(), _selectedCategoryId));
+          },
+          child: Text(l10n.confirm),
+        ),
+      ],
+    );
   }
 }

@@ -632,6 +632,18 @@ abstract class AppLocalizations {
   /// **'Nombre de tu pareja'**
   String get partnerName;
 
+  /// No description provided for @tournamentCategory.
+  ///
+  /// In es, this message translates to:
+  /// **'Categoría'**
+  String get tournamentCategory;
+
+  /// No description provided for @tournamentCategoryRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona una categoría'**
+  String get tournamentCategoryRequired;
+
   /// No description provided for @registerPending.
   ///
   /// In es, this message translates to:

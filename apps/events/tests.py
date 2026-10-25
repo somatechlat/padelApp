@@ -4,8 +4,14 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from apps.events.models import Event, NewsPost, Tournament, TournamentRegistration
-from apps.events.services import TournamentService
+from apps.events.models import (
+    Event,
+    NewsPost,
+    Tournament,
+    TournamentCategory,
+    TournamentRegistration,
+)
+from apps.events.services import CategoryError, TournamentService
 
 pytestmark = pytest.mark.django_db
 
@@ -100,6 +106,37 @@ class TestTournamentService:
         tournament.save()
         with pytest.raises(ValueError):
             TournamentService.register(user, tournament)
+
+
+class TestTournamentCategoryRule:
+    """Category is required at registration once any active category exists."""
+
+    def test_category_required_when_active_categories_exist(self, tournament, user):
+        TournamentCategory.objects.create(name="Primera A", order=1)
+        with pytest.raises(CategoryError):
+            TournamentService.register(user, tournament)
+        assert not TournamentRegistration.objects.exists()
+
+    def test_category_optional_when_no_categories(self, tournament, user):
+        reg = TournamentService.register(user, tournament)
+        assert reg.category is None
+
+    def test_category_stored_on_registration(self, tournament, user):
+        cat = TournamentCategory.objects.create(name="Primera A", order=1)
+        reg = TournamentService.register(user, tournament, category=cat)
+        reg.refresh_from_db()
+        assert reg.category == cat
+
+    def test_inactive_categories_do_not_require_choice(self, tournament, user):
+        TournamentCategory.objects.create(name="Retirada", order=1, is_active=False)
+        reg = TournamentService.register(user, tournament)
+        assert reg.category is None
+
+    def test_inactive_category_rejected(self, tournament, user):
+        cat = TournamentCategory.objects.create(name="Retirada", order=1, is_active=False)
+        with pytest.raises(CategoryError):
+            TournamentService.register(user, tournament, category=cat)
+        assert not TournamentRegistration.objects.exists()
 
 
 class TestTournamentStatusFlow:

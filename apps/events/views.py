@@ -1,5 +1,5 @@
 from django.utils.translation import gettext_lazy as _
-from rest_framework import status, viewsets
+from rest_framework import generics, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -10,17 +10,29 @@ from apps.events.models import (
     OpenMatch,
     OpenMatchPlayer,
     Tournament,
+    TournamentCategory,
     TournamentRegistration,
 )
 from apps.events.serializers import (
     EventSerializer,
     NewsPostSerializer,
     OpenMatchSerializer,
+    TournamentCategorySerializer,
     TournamentRegistrationSerializer,
     TournamentSerializer,
 )
-from apps.events.services import TournamentService
+from apps.events.services import CategoryError, TournamentService
 from apps.users.permissions import IsStaffRole
+
+
+class TournamentCategoryListView(generics.ListAPIView):
+    """Public combo-box options for tournament categories (editable in admin)."""
+
+    serializer_class = TournamentCategorySerializer
+    permission_classes: list = []
+
+    def get_queryset(self):
+        return TournamentCategory.objects.filter(is_active=True)
 
 
 class EventViewSet(viewsets.ModelViewSet):
@@ -122,10 +134,20 @@ class TournamentViewSet(viewsets.ReadOnlyModelViewSet):
     def register(self, request, pk=None):
         tournament = self.get_object()
         tournament.close_if_deadline_passed()
+        # Serializers validate shape (partner_name, category_id must resolve to
+        # an active category); the service enforces the business rule that a
+        # category is required once any active category exists.
+        input_ser = TournamentRegistrationSerializer(data=request.data, partial=True)
+        input_ser.is_valid(raise_exception=True)
         try:
             reg = TournamentService.register(
-                request.user, tournament, partner_name=request.data.get("partner_name", "")
+                request.user,
+                tournament,
+                partner_name=input_ser.validated_data.get("partner_name", ""),
+                category=input_ser.validated_data.get("category"),
             )
+        except CategoryError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
         return Response(TournamentRegistrationSerializer(reg).data, status=status.HTTP_201_CREATED)

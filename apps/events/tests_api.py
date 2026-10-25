@@ -35,6 +35,29 @@ def authed(api_client, api_user):
 
 
 @pytest.fixture
+def panel_client():
+    """Django test client for the server-rendered admin panel."""
+    from django.test import Client
+
+    return Client()
+
+
+def _open_tournament():
+    """Open registration tournament — same shape the existing tests build inline."""
+    from apps.events.models import Tournament
+
+    return Tournament.objects.create(
+        name="Torneo",
+        start_date=timezone.localdate() + timedelta(days=7),
+        end_date=timezone.localdate() + timedelta(days=14),
+        capacity=2,
+        price="25.00",
+        registration_deadline=timezone.now() + timedelta(days=3),
+        status=Tournament.Status.OPEN,
+    )
+
+
+@pytest.fixture
 def court(db):
     venue = Venue.objects.create(name="Andes Padel")
     return Court.objects.create(venue=venue, name="Cancha 1", price_base="10.00")
@@ -202,6 +225,201 @@ class TestTournamentsAPI:
         resp = api_client.post(f"/api/tournaments/{tournament.id}/confirm/")
         assert resp.status_code == 200
         assert resp.data["status"] == "confirmed"
+
+    def test_register_requires_category_when_categories_exist(self, api_client, client_user):
+        from apps.events.models import TournamentCategory, TournamentRegistration
+
+        TournamentCategory.objects.create(name="Primera A", order=1)
+        tournament = _open_tournament()
+        api_client.force_authenticate(client_user)
+        resp = api_client.post(f"/api/tournaments/{tournament.id}/register/")
+        assert resp.status_code == 400
+        assert resp.data["detail"]
+        assert not TournamentRegistration.objects.exists()
+
+    def test_register_with_category_persists_and_exposes_it(self, api_client, client_user):
+        from apps.events.models import TournamentCategory
+
+        cat = TournamentCategory.objects.create(name="Primera A", order=1)
+        tournament = _open_tournament()
+        api_client.force_authenticate(client_user)
+        resp = api_client.post(
+            f"/api/tournaments/{tournament.id}/register/",
+            {"category_id": cat.id},
+            format="json",
+        )
+        assert resp.status_code == 201
+        assert resp.data["category"]["id"] == cat.id
+        assert resp.data["category"]["name"] == "Primera A"
+
+    def test_register_without_category_when_none_active(self, api_client, client_user):
+        from apps.events.models import TournamentCategory
+
+        TournamentCategory.objects.create(name="Retirada", order=1, is_active=False)
+        tournament = _open_tournament()
+        api_client.force_authenticate(client_user)
+        resp = api_client.post(f"/api/tournaments/{tournament.id}/register/")
+        assert resp.status_code == 201
+        assert resp.data["category"] is None
+
+    def test_register_accepts_empty_category_value_when_none_active(self, api_client, client_user):
+        tournament = _open_tournament()
+        api_client.force_authenticate(client_user)
+        resp = api_client.post(
+            f"/api/tournaments/{tournament.id}/register/",
+            {"category_id": ""},
+            format="json",
+        )
+        assert resp.status_code == 201
+        assert resp.data["category"] is None
+
+    def test_register_rejects_inactive_category(self, api_client, client_user):
+        from apps.events.models import TournamentCategory, TournamentRegistration
+
+        cat = TournamentCategory.objects.create(name="Retirada", order=1, is_active=False)
+        tournament = _open_tournament()
+        api_client.force_authenticate(client_user)
+        resp = api_client.post(
+            f"/api/tournaments/{tournament.id}/register/",
+            {"category_id": cat.id},
+            format="json",
+        )
+        assert resp.status_code == 400
+        assert not TournamentRegistration.objects.exists()
+
+    def test_register_rejects_unknown_category(self, api_client, client_user):
+        tournament = _open_tournament()
+        api_client.force_authenticate(client_user)
+        resp = api_client.post(
+            f"/api/tournaments/{tournament.id}/register/",
+            {"category_id": 999999},
+            format="json",
+        )
+        assert resp.status_code == 400
+
+
+class TestTournamentCategoriesAPI:
+    def test_lists_active_categories_in_order(self, api_client, client_user):
+        from apps.events.models import TournamentCategory
+
+        TournamentCategory.objects.create(name="Primera A", order=2)
+        TournamentCategory.objects.create(name="Mixto", order=1)
+        TournamentCategory.objects.create(name="Retirada", order=0, is_active=False)
+        api_client.force_authenticate(client_user)
+        resp = api_client.get("/api/tournament-categories/")
+        assert resp.status_code == 200
+        names = [c["name"] for c in resp.data["results"]]
+        assert names == ["Mixto", "Primera A"]
+
+    def test_public_without_auth(self, api_client):
+        resp = api_client.get("/api/tournament-categories/")
+        assert resp.status_code == 200
+        assert resp.data["results"] == []
+
+
+class TestTournamentCategoryAdminPanel:
+    def test_events_page_lists_categories(self, panel_client, api_user):
+        from apps.events.models import TournamentCategory
+
+        TournamentCategory.objects.create(name="Primera A", order=1)
+        panel_client.force_login(api_user)
+        resp = panel_client.get("/adminpanel/events/")
+        assert resp.status_code == 200
+        assert [c.name for c in resp.context["categories"]] == ["Primera A"]
+
+    def test_create_category(self, panel_client, api_user):
+        from apps.events.models import TournamentCategory
+
+        panel_client.force_login(api_user)
+        resp = panel_client.post(
+            "/adminpanel/events/",
+            {"action": "create_category", "name": "Primera A", "order": "3"},
+        )
+        assert resp.status_code == 302
+        cat = TournamentCategory.objects.get()
+        assert (cat.name, cat.order, cat.is_active) == ("Primera A", 3, True)
+
+    def test_create_duplicate_category_rejected(self, panel_client, api_user):
+        from apps.events.models import TournamentCategory
+
+        TournamentCategory.objects.create(name="Primera A")
+        panel_client.force_login(api_user)
+        panel_client.post(
+            "/adminpanel/events/", {"action": "create_category", "name": "Primera A"}
+        )
+        assert TournamentCategory.objects.count() == 1
+
+    def test_create_category_requires_name(self, panel_client, api_user):
+        from apps.events.models import TournamentCategory
+
+        panel_client.force_login(api_user)
+        panel_client.post("/adminpanel/events/", {"action": "create_category", "name": ""})
+        assert not TournamentCategory.objects.exists()
+
+    def test_edit_category(self, panel_client, api_user):
+        from apps.events.models import TournamentCategory
+
+        cat = TournamentCategory.objects.create(name="Primera A", order=1)
+        panel_client.force_login(api_user)
+        resp = panel_client.post(
+            "/adminpanel/events/",
+            {
+                "action": "edit_category",
+                "category_id": cat.id,
+                "name": "Primera B",
+                "order": "7",
+                "is_active": "on",
+            },
+        )
+        assert resp.status_code == 302
+        cat.refresh_from_db()
+        assert (cat.name, cat.order, cat.is_active) == ("Primera B", 7, True)
+
+    def test_toggle_category_deactivates_and_back(self, panel_client, api_user):
+        from apps.events.models import TournamentCategory
+
+        cat = TournamentCategory.objects.create(name="Primera A", is_active=True)
+        panel_client.force_login(api_user)
+        panel_client.post(
+            "/adminpanel/events/", {"action": "toggle_category", "category_id": cat.id}
+        )
+        cat.refresh_from_db()
+        assert cat.is_active is False
+        panel_client.post(
+            "/adminpanel/events/", {"action": "toggle_category", "category_id": cat.id}
+        )
+        cat.refresh_from_db()
+        assert cat.is_active is True
+
+    def test_registration_listing_shows_category(self, panel_client, api_user, client_user):
+        from apps.events.models import TournamentCategory, TournamentRegistration
+
+        cat = TournamentCategory.objects.create(name="Primera A")
+        tournament = _open_tournament()
+        TournamentRegistration.objects.create(
+            tournament=tournament, user=client_user, category=cat
+        )
+        panel_client.force_login(api_user)
+        resp = panel_client.get("/adminpanel/events/")
+        assert resp.status_code == 200
+        regs = list(resp.context["registrations"])
+        assert len(regs) == 1
+        assert regs[0].category_id == cat.id
+
+    def test_cliente_cannot_open_events_page(self, panel_client, client_user):
+        panel_client.force_login(client_user)
+        resp = panel_client.get("/adminpanel/events/")
+        assert resp.status_code in (302, 403)
+
+    def test_cliente_cannot_create_category(self, panel_client, client_user):
+        from apps.events.models import TournamentCategory
+
+        panel_client.force_login(client_user)
+        resp = panel_client.post(
+            "/adminpanel/events/", {"action": "create_category", "name": "X"}
+        )
+        assert resp.status_code in (302, 403)
+        assert not TournamentCategory.objects.exists()
 
 
 class TestNewsAPI:

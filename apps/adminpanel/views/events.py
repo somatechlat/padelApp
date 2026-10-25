@@ -13,6 +13,7 @@ from apps.events.models import (
     EventRegistration,
     NewsPost,
     Tournament,
+    TournamentCategory,
     TournamentRegistration,
 )
 from apps.security.services import log_event
@@ -31,8 +32,9 @@ class EventsAdminView(StaffRequiredMixin, TemplateView):
             .order_by("-created_at")[:50]
         )
         ctx["news"] = NewsPost.objects.all().order_by("-published_at")
+        ctx["categories"] = TournamentCategory.objects.all()
         ctx["registrations"] = TournamentRegistration.objects.select_related(
-            "tournament", "user"
+            "tournament", "user", "category"
         ).order_by("-created_at")[:50]
         return ctx
 
@@ -236,6 +238,52 @@ class EventsAdminView(StaffRequiredMixin, TemplateView):
         t.delete()
         messages.success(request, f"Torneo '{name}' eliminado.")
         log_event(request.user, "admin.tournament_delete", "Tournament", int(tournament_id))
+
+    def _action_create_category(self, request):
+        name = (request.POST.get("name") or "").strip()
+        if not name:
+            messages.error(request, "El nombre de la categoria es obligatorio.")
+            return
+        try:
+            order = int(request.POST.get("order", 0) or 0)
+        except (ValueError, TypeError):
+            messages.error(request, "El orden debe ser un numero entero.")
+            return
+        if TournamentCategory.objects.filter(name=name).exists():
+            messages.error(request, f"La categoria '{name}' ya existe.")
+            return
+        c = TournamentCategory.objects.create(name=name, order=order, is_active=True)
+        messages.success(request, f"Categoria '{c.name}' creada.")
+        log_event(request.user, "admin.tournament_category_create", "TournamentCategory", c.id)
+
+    def _action_edit_category(self, request):
+        c = get_object_or_404(TournamentCategory, id=request.POST.get("category_id"))
+        name = (request.POST.get("name") or "").strip()
+        if not name:
+            messages.error(request, "El nombre de la categoria es obligatorio.")
+            return
+        try:
+            order = int(request.POST.get("order", c.order) or 0)
+        except (ValueError, TypeError):
+            messages.error(request, "El orden debe ser un numero entero.")
+            return
+        if TournamentCategory.objects.filter(name=name).exclude(id=c.id).exists():
+            messages.error(request, f"La categoria '{name}' ya existe.")
+            return
+        c.name = name
+        c.order = order
+        c.is_active = request.POST.get("is_active") == "on"
+        c.save()
+        messages.success(request, f"Categoria '{c.name}' actualizada.")
+        log_event(request.user, "admin.tournament_category_edit", "TournamentCategory", c.id)
+
+    def _action_toggle_category(self, request):
+        c = get_object_or_404(TournamentCategory, id=request.POST.get("category_id"))
+        c.is_active = not c.is_active
+        c.save(update_fields=["is_active"])
+        state = "activa" if c.is_active else "inactiva"
+        messages.success(request, f"Categoria '{c.name}' ahora esta {state}.")
+        log_event(request.user, "admin.tournament_category_toggle", "TournamentCategory", c.id)
 
     def _action_create_news(self, request):
         title = request.POST.get("title")

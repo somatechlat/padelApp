@@ -158,6 +158,22 @@ class Tournament(models.Model):
         return self.name_localized
 
 
+class TournamentCategory(models.Model):
+    """Categoría de torneo. Combo box options — editable in admin."""
+
+    name = models.CharField(max_length=60, unique=True)
+    order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "categoria de torneo"
+        verbose_name_plural = "categorias de torneo"
+        ordering = ("order", "name")
+
+    def __str__(self):
+        return self.name
+
+
 class TournamentRegistration(models.Model):
     class Status(models.TextChoices):
         PENDING_PAYMENT = "pending_payment", "Pendiente de pago"
@@ -169,6 +185,13 @@ class TournamentRegistration(models.Model):
     )
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tournament_registrations"
+    )
+    category = models.ForeignKey(
+        TournamentCategory,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="registrations",
     )
     partner_name = models.CharField(max_length=100, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING_PAYMENT)

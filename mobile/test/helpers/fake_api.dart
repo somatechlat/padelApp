@@ -161,6 +161,48 @@ class FakeEvent {
       };
 }
 
+/// Typed fake tournament for `GET /tournaments/`.
+class FakeTournament {
+  const FakeTournament({
+    this.id = 1,
+    this.nameEs = 'Torneo de prueba',
+    this.status = 'open',
+    this.price = '0',
+    this.capacity = 16,
+  });
+
+  final int id;
+  final String nameEs;
+  final String status;
+  final String price;
+  final int capacity;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'name': nameEs,
+        'name_localized': nameEs,
+        'status': status,
+        'price': price,
+        'capacity': capacity,
+        'confirmed_count': 0,
+        'start_date': '2026-11-01',
+        'end_date': '2026-11-08',
+      };
+}
+
+/// Typed fake tournament category for `GET /tournament-categories/`.
+class FakeTournamentCategory {
+  const FakeTournamentCategory({this.id = 1, this.name = 'Primera A'});
+
+  final int id;
+  final String name;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'name': name,
+      };
+}
+
 /// Hermetic stand-in for the Andes Padel REST API.
 ///
 /// Extends [ApiClient] so production call sites type-check unchanged, but every
@@ -192,6 +234,8 @@ class FakeApi extends ApiClient {
   FakeClub club = const FakeClub();
   List<FakeBanner> banners = const <FakeBanner>[];
   List<FakeEvent> events = const <FakeEvent>[];
+  List<FakeTournament> tournaments = const <FakeTournament>[];
+  List<FakeTournamentCategory> tournamentCategories = const <FakeTournamentCategory>[];
 
   /// When true every request fails with a connection-style [DioException],
   /// simulating the backend being unreachable.
@@ -204,8 +248,11 @@ class FakeApi extends ApiClient {
   /// Emails accepted by `POST /auth/password-reset/`, in order.
   final List<String> passwordResetEmails = <String>[];
 
-  /// Refresh tokens received by `logout`.
+  /// Refresh tokens received by `logout`, in order.
   final List<String> logoutRefreshes = <String>[];
+
+  /// Bodies posted to `POST /tournaments/<id>/register/`, in order.
+  final List<Map<String, Object?>> tournamentRegisterBodies = <Map<String, Object?>>[];
 
   /// True once `logout` has run.
   bool get loggedOut => logoutRefreshes.isNotEmpty;
@@ -226,6 +273,14 @@ class FakeApi extends ApiClient {
       case '/events/':
         return <String, Object?>{
           'results': <Object?>[for (final e in events) e.toJson()],
+        };
+      case '/tournaments/':
+        return <String, Object?>{
+          'results': <Object?>[for (final t in tournaments) t.toJson()],
+        };
+      case '/tournament-categories/':
+        return <String, Object?>{
+          'results': <Object?>[for (final c in tournamentCategories) c.toJson()],
         };
       default:
         // Bookings, tournaments, notifications, news, courts… empty lists keep
@@ -262,6 +317,10 @@ class FakeApi extends ApiClient {
       case '/auth/password-reset/confirm/':
         return <String, Object?>{'detail': 'Contrasena actualizada'};
       default:
+        if (RegExp(r'^/tournaments/\d+/register/$').hasMatch(path)) {
+          tournamentRegisterBodies.add(body);
+          return <String, Object?>{'id': 1, 'detail': 'ok'};
+        }
         return <String, Object?>{'detail': 'ok'};
     }
   }

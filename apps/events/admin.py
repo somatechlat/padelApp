@@ -6,6 +6,7 @@ from apps.events.models import (
     EventRegistration,
     NewsPost,
     Tournament,
+    TournamentCategory,
     TournamentRegistration,
 )
 
@@ -54,10 +55,18 @@ class TournamentAdmin(RoleGatedAdmin):
     search_fields = ("name", "name_es")
 
 
+@admin.register(TournamentCategory)
+class TournamentCategoryAdmin(RoleGatedAdmin):
+    list_display = ("name", "order", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("name",)
+    ordering = ("order", "name")
+
+
 @admin.register(TournamentRegistration)
 class TournamentRegistrationAdmin(RoleGatedAdmin):
-    list_display = ("tournament", "user", "status", "created_at")
-    list_filter = ("status", "tournament")
+    list_display = ("tournament", "user", "category", "status", "created_at")
+    list_filter = ("status", "tournament", "category")
 
     def has_add_permission(self, request):
         return False

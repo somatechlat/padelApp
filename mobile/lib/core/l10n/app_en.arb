@@ -96,6 +96,8 @@
   "registerNow": "Sign up",
   "capacity": "Spots",
   "partnerName": "Partner's name",
+  "tournamentCategory": "Category",
+  "tournamentCategoryRequired": "Select a category",
   "registerPending": "Registration saved. Your payment is pending confirmation.",
   "registerSuccess": "Registration confirmed!",
   "alreadyRegistered": "You are already registered in this tournament",

@@ -6,6 +6,7 @@ from apps.events.models import (
     NewsPost,
     OpenMatch,
     Tournament,
+    TournamentCategory,
     TournamentRegistration,
 )
 
@@ -108,10 +109,47 @@ class TournamentSerializer(serializers.ModelSerializer):
         read_only_fields = ("created_at",)
 
 
+class TournamentCategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TournamentCategory
+        fields = ("id", "name", "order", "is_active")
+        read_only_fields = ("id",)
+
+
+class _CategoryIdField(serializers.PrimaryKeyRelatedField):
+    """`category_id` accepting omitted/empty as "no category".
+
+    The app sends nothing when the admin list is empty; an empty string from a
+    plainer client must not 400 on setups where the field is optional anyway.
+    """
+
+    def to_internal_value(self, data):
+        if data is None or data == "":
+            return None
+        return super().to_internal_value(data)
+
+
 class TournamentRegistrationSerializer(serializers.ModelSerializer):
+    category = TournamentCategorySerializer(read_only=True)
+    category_id = _CategoryIdField(
+        queryset=TournamentCategory.objects.filter(is_active=True),
+        source="category",
+        write_only=True,
+        required=False,
+        allow_null=True,
+    )
+
     class Meta:
         model = TournamentRegistration
-        fields = ("id", "tournament", "partner_name", "status", "created_at")
+        fields = (
+            "id",
+            "tournament",
+            "partner_name",
+            "category",
+            "category_id",
+            "status",
+            "created_at",
+        )
         read_only_fields = ("status", "created_at")
 
 

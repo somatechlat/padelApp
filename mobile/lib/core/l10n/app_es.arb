@@ -96,6 +96,8 @@
   "registerNow": "Inscribirme",
   "capacity": "Cupos",
   "partnerName": "Nombre de tu pareja",
+  "tournamentCategory": "Categoría",
+  "tournamentCategoryRequired": "Selecciona una categoría",
   "registerPending": "Inscripción registrada. Tu pago está pendiente de confirmación.",
   "registerSuccess": "¡Inscripción confirmada!",
   "alreadyRegistered": "Ya estás inscrito en este torneo",

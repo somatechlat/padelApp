@@ -280,6 +280,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get partnerName => 'Nombre de tu pareja';
 
   @override
+  String get tournamentCategory => 'Categoría';
+
+  @override
+  String get tournamentCategoryRequired => 'Selecciona una categoría';
+
+  @override
   String get registerPending =>
       'Inscripción registrada. Tu pago está pendiente de confirmación.';
 
