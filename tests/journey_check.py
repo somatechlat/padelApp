@@ -10,11 +10,18 @@ It creates its own throwaway account, verifies it through the same
 /code/ endpoint the app calls, and cleans up nothing — the account is left
 in place so the data can be inspected afterwards.
 
+Production never returns the verification code to the client — it is
+emailed. Read it from the outbox/DB and resume the same account:
+
+    JOURNEY_EMAIL=journey_...@andespadelclub.com JOURNEY_CODE=123456 \
+      python3 tests/journey_check.py https://app.andespadelclub.com/api
+
 Every assertion is on an HTTP status + payload shape, never on a thrown
 exception string, so a failure names the journey that broke.
 """
 
 import json
+import os
 import random
 import sys
 import time
@@ -70,24 +77,30 @@ def call(method, path, token=None, body=None, form=None) -> tuple[int, dict]:
 
 def main():
     stamp = int(time.time())
-    email = f"journey_{stamp}@andespadelclub.com"
+    resume = os.environ.get("JOURNEY_EMAIL") or ""
+    email = resume or f"journey_{stamp}@andespadelclub.com"
     password = "Journey12345!"
 
-    print(f"\nAPI: {API}\naccount: {email}\n")
+    print(f"\nAPI: {API}\naccount: {email}{' (resume)' if resume else ''}\n")
 
     # --- 1. Registration -------------------------------------------------
-    status, data = call(
-        "POST",
-        "/auth/register/",
-        body={
-            "email": email,
-            "password": password,
-            "first_name": "Journey",
-            "last_name": "Test",
-            "consent_version": "1.0",
-        },
-    )
-    report("register", status == 201, f"http {status} {data if status != 201 else ''}")
+    if resume:
+        # Resuming the account created by the previous run, which stopped at
+        # the emailed verification code.
+        report("register", True, "resumed account from previous run")
+    else:
+        status, data = call(
+            "POST",
+            "/auth/register/",
+            body={
+                "email": email,
+                "password": password,
+                "first_name": "Journey",
+                "last_name": "Test",
+                "consent_version": "1.0",
+            },
+        )
+        report("register", status == 201, f"http {status} {data if status != 201 else ''}")
 
     # --- 2. Login is refused before verification ------------------------
     status, data = call("POST", "/auth/login/", body={"email": email, "password": password})
@@ -102,8 +115,9 @@ def main():
     code = data.get("code") if isinstance(data, dict) else None
     if not code:
         # Production never returns the code to the client — it is emailed.
-        # Ask the operator path: the admin/DB can read it. Try the debug
-        # shape first, then fall back to a well-known local-dev echo.
+        # The operator reads it from the outbox/DB and supplies it here.
+        code = os.environ.get("JOURNEY_CODE")
+    if not code:
         status, data = call("POST", "/auth/verify/", body={"email": email, "code": "000000"})
         report(
             "verification code (needs emailed code)",
