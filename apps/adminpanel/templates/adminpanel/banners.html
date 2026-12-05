@@ -173,12 +173,8 @@
             data-image-url="{% if b.image %}{{ b.image.url }}{% endif %}"
             data-title-es="{{ b.title_i18n.es|default:'' }}"
             data-title-en="{{ b.title_i18n.en|default:'' }}"
-            data-title-pt="{{ b.title_i18n.pt|default:'' }}"
-            data-title-ca="{{ b.title_i18n.ca|default:'' }}"
             data-subtitle-es="{{ b.subtitle_i18n.es|default:'' }}"
             data-subtitle-en="{{ b.subtitle_i18n.en|default:'' }}"
-            data-subtitle-pt="{{ b.subtitle_i18n.pt|default:'' }}"
-            data-subtitle-ca="{{ b.subtitle_i18n.ca|default:'' }}"
             data-link-type="{{ b.link_type }}"
             data-link-url="{{ b.link_url }}"
             data-sort-order="{{ b.sort_order }}"
@@ -219,12 +215,8 @@ function openEditBanner(btn) {
   document.getElementById('edit-remove-banner-image').value = '0';
   document.getElementById('edit-title-es').value = d.titleEs || '';
   document.getElementById('edit-title-en').value = d.titleEn || '';
-  document.getElementById('edit-title-pt').value = d.titlePt || '';
-  document.getElementById('edit-title-ca').value = d.titleCa || '';
   document.getElementById('edit-subtitle-es').value = d.subtitleEs || '';
   document.getElementById('edit-subtitle-en').value = d.subtitleEn || '';
-  document.getElementById('edit-subtitle-pt').value = d.subtitlePt || '';
-  document.getElementById('edit-subtitle-ca').value = d.subtitleCa || '';
   document.getElementById('edit-link-type').value = d.linkType || 'none';
   document.getElementById('edit-link-url').value = d.linkUrl || '';
   document.getElementById('edit-sort-order').value = d.sortOrder || 0;
