@@ -163,6 +163,20 @@ CELERY_BEAT_SCHEDULE = {
     },
 }
 
+# --- Cache -------------------------------------------------------------------
+# Django's default LocMem cache is per-process, so with gunicorn's workers a
+# counter never aggregates: the 5-failure login lockout (and the admin-panel
+# IP lockout) silently never fired in production, and DRF throttles were
+# multiplied by the worker count. Redis is already a dependency (Celery on
+# db0); the cache gets its own DB so cache.clear() in the test fixtures
+# cannot flush the broker. Sessions and the JWT blacklist are DB-backed.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL.rsplit("/", 1)[0] + "/1",
+    },
+}
+
 # --- Push (FCM, open source SDK). Optional: without a service-account file
 # the push channel is silently skipped (in-app + email still work).
 FIREBASE_CREDENTIALS_PATH = "/run/secrets/firebase-service-account.json"
