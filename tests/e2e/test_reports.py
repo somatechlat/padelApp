@@ -62,10 +62,14 @@ class TestReports:
         assert gerente_page.locator("table, .card").count() >= 1
 
     def test_reports_recepcionista_denied(self, recepcion_page: Page):
-        recepcion_page.goto("/adminpanel/reports/")
+        """Reports are ManagerRequiredMixin — recepcionista gets 403.
+
+        AGENTS.md §3b: recepcionista has no Reports access at all (not even
+        booking counts). An authenticated user with the wrong role raises
+        PermissionDenied, so the panel renders the bare 403 page in place —
+        no redirect to login, no report content.
+        """
+        resp = recepcion_page.goto("/adminpanel/reports/")
         recepcion_page.wait_for_load_state("networkidle")
-        # Recepcionista should be denied (not in STAFF_ROLES for manager views)
-        # Actually recepcionista IS in STAFF_ROLES, so should have access
-        assert recepcion_page.locator("table, .card").count() >= 1 or recepcion_page.url.endswith(
-            "/adminpanel/login/"
-        )
+        assert resp is not None and resp.status == 403
+        assert recepcion_page.locator("table, .card").count() == 0

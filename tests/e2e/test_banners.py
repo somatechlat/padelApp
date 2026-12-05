@@ -65,12 +65,8 @@ class TestPromoBanners:
         for name in (
             "title_es",
             "title_en",
-            "title_pt",
-            "title_ca",
             "subtitle_es",
             "subtitle_en",
-            "subtitle_pt",
-            "subtitle_ca",
             "link_type",
             "link_url",
             "sort_order",
@@ -79,6 +75,9 @@ class TestPromoBanners:
             "active",
         ):
             assert form.locator(f'[name="{name}"]').count() >= 1, f"missing {name}"
+        # ca/pt were removed from the product; guard against revival.
+        for name in ("title_pt", "title_ca", "subtitle_pt", "subtitle_ca"):
+            assert form.locator(f'[name="{name}"]').count() == 0, f"{name} should be gone"
 
     def test_banner_list_table(self, admin_page: Page):
         admin_page.goto(BANNERS_PATH)
@@ -95,7 +94,10 @@ class TestPromoBanners:
         assert form.first.get_attribute("enctype") == "multipart/form-data"
         assert form.locator('input[type="file"][name="image"]').count() >= 1
         assert form.locator('input[name="remove_image"]').count() >= 1
-        assert admin_page.locator('button:has-text("Editar")').count() >= 1
+        # The Editar button lives on each banner row, so with an empty table
+        # (only the "Sin banners creados" placeholder) there is none to find.
+        if "Sin banners creados" not in admin_page.content():
+            assert admin_page.locator('button:has-text("Editar")').count() >= 1
 
     def test_banner_toggle_delete_move_forms(self, admin_page: Page):
         admin_page.goto(BANNERS_PATH)

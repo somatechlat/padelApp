@@ -86,20 +86,24 @@ class TestSettings:
         assert "BANCO" in content or "DATOS BANCARIOS" in content
 
     def test_settings_multilingual_home_titles(self, admin_page: Page):
-        """Multilingual home section titles + greeting taglines (es/en/pt/ca)."""
+        """Multilingual home section titles + greeting taglines (es/en only —
+        ca/pt were removed from the product)."""
         admin_page.goto("/adminpanel/settings/")
         admin_page.wait_for_load_state("networkidle")
         _require(
             admin_page,
             "home_section_title_es",
             "home_section_title_en",
-            "home_section_title_pt",
-            "home_section_title_ca",
             "home_greeting_tagline_es",
             "home_greeting_tagline_en",
+        )
+        for name in (
+            "home_section_title_pt",
+            "home_section_title_ca",
             "home_greeting_tagline_pt",
             "home_greeting_tagline_ca",
-        )
+        ):
+            assert _named(admin_page, name).count() == 0, f"{name} should be gone"
 
     def test_settings_club_form_multipart_and_logo(self, admin_page: Page):
         """Club form supports logo upload (multipart) — nothing hardcoded in app."""
@@ -111,7 +115,10 @@ class TestSettings:
         assert form.locator('input[type="file"][name="logo"]').count() >= 1
         assert form.locator('input[name="remove_logo"]').count() >= 1
 
-    def test_settings_gerente_access(self, gerente_page: Page):
-        gerente_page.goto("/adminpanel/settings/")
+    def test_settings_gerente_denied(self, gerente_page: Page):
+        """Club settings are FINANCIAL_ROLES (dueno/superadmin) per AGENTS.md
+        §3b — an authenticated gerente gets 403, not the form."""
+        resp = gerente_page.goto("/adminpanel/settings/")
         gerente_page.wait_for_load_state("networkidle")
-        assert gerente_page.locator("table, .card").count() >= 1
+        assert resp is not None and resp.status == 403
+        assert gerente_page.locator("table, .card").count() == 0

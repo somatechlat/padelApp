@@ -69,7 +69,9 @@ class TestLogin:
 
     def test_logout(self, admin_page: Page):
         admin_page.goto("/adminpanel/dashboard/")
-        admin_page.click('a:has-text("Salir")')
+        # The control is a <button class="btn-logout"> inside a POST form,
+        # not an <a> — a link selector silently matches nothing.
+        admin_page.click("button.btn-logout")
         admin_page.wait_for_load_state("networkidle")
         assert "/adminpanel/login/" in admin_page.url
 

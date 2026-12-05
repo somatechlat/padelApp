@@ -123,9 +123,10 @@ class TestNavigation:
         recepcion_page.wait_for_load_state("networkidle")
         assert recepcion_page.locator("table").is_visible()
 
-    # ── RBAC: gerente has full access ──
+    # ── RBAC: gerente has operational access; finance is owner-only ──
 
-    def test_gerente_can_access_all_pages(self, gerente_page: Page):
+    def test_gerente_can_access_operational_pages(self, gerente_page: Page):
+        """Every page a gerente may use (AGENTS.md §3b matrix)."""
         pages = [
             "/adminpanel/dashboard/",
             "/adminpanel/calendar/",
@@ -134,13 +135,24 @@ class TestNavigation:
             "/adminpanel/payments/",
             "/adminpanel/events/",
             "/adminpanel/reports/",
-            "/adminpanel/settings/",
-            "/adminpanel/audit/",
         ]
         for url in pages:
-            gerente_page.goto(url)
+            resp = gerente_page.goto(url)
             gerente_page.wait_for_load_state("networkidle")
-            assert gerente_page.locator("table, .card, aside").count() >= 1
+            assert resp is not None and resp.status == 200, url
+            assert gerente_page.locator("table, .card, aside").count() >= 1, url
+
+    def test_gerente_denied_finance_pages(self, gerente_page: Page):
+        """Settings and audit are FINANCIAL_ROLES (dueno/superadmin) only.
+
+        An authenticated user with the wrong role raises PermissionDenied, so
+        the response is 403 in place — no redirect to login, no content.
+        """
+        for url in ("/adminpanel/settings/", "/adminpanel/audit/"):
+            resp = gerente_page.goto(url)
+            gerente_page.wait_for_load_state("networkidle")
+            assert resp is not None and resp.status == 403, url
+            assert gerente_page.locator("table, .card, aside").count() == 0, url
 
     # ── Brand consistency ──
 
