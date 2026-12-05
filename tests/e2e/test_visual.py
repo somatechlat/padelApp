@@ -3,6 +3,8 @@
 import pytest
 from playwright.sync_api import Page
 
+from conftest import DEMO_PASSWORD
+
 pytestmark = pytest.mark.e2e
 
 
@@ -88,7 +90,7 @@ class TestVisual:
     def test_success_message_green(self, page: Page):
         page.goto("/adminpanel/login/")
         page.fill('input[name="email"]', "admin@andespadelclub.com")
-        page.fill('input[name="password"]', "Andes12345!")
+        page.fill('input[name="password"]', DEMO_PASSWORD)
         page.click('button[type="submit"]')
         page.wait_for_load_state("networkidle")
         success = page.locator(".alert-success")

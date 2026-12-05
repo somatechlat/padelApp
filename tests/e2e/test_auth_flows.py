@@ -13,6 +13,8 @@ import time
 import pytest
 import requests
 
+from conftest import DEMO_PASSWORD
+
 pytestmark = pytest.mark.e2e
 
 BASE = os.environ.get("E2E_BASE_URL", "").rstrip("/")
@@ -152,7 +154,7 @@ class TestLoginFlow:
             f"{BASE}/auth/login/",
             json={
                 "email": "admin@andespadelclub.com",
-                "password": "Andes12345!",
+                "password": DEMO_PASSWORD,
             },
         )
         assert resp.status_code == 200
@@ -167,7 +169,7 @@ class TestLoginFlow:
             f"{BASE}/auth/login/",
             json={
                 "email": "cliente@andespadelclub.com",
-                "password": "Andes12345!",
+                "password": DEMO_PASSWORD,
             },
         )
         assert resp.status_code == 200
@@ -179,7 +181,7 @@ class TestLoginFlow:
             f"{BASE}/auth/login/",
             json={
                 "email": "gerente@andespadelclub.com",
-                "password": "Andes12345!",
+                "password": DEMO_PASSWORD,
             },
         )
         assert resp.status_code == 200
@@ -190,7 +192,7 @@ class TestLoginFlow:
             f"{BASE}/auth/login/",
             json={
                 "email": "recepcion@andespadelclub.com",
-                "password": "Andes12345!",
+                "password": DEMO_PASSWORD,
             },
         )
         assert resp.status_code == 200
@@ -211,7 +213,7 @@ class TestLoginFlow:
             f"{BASE}/auth/login/",
             json={
                 "email": "nobody@andespadelclub.com",
-                "password": "Andes12345!",
+                "password": DEMO_PASSWORD,
             },
         )
         assert resp.status_code == 401
@@ -248,7 +250,7 @@ class TestTokenRefreshFlow:
             f"{BASE}/auth/login/",
             json={
                 "email": "admin@andespadelclub.com",
-                "password": "Andes12345!",
+                "password": DEMO_PASSWORD,
             },
         )
         assert login.status_code == 200, f"Login failed: {login.text}"
@@ -271,7 +273,7 @@ class TestTokenRefreshFlow:
             f"{BASE}/auth/login/",
             json={
                 "email": "admin@andespadelclub.com",
-                "password": "Andes12345!",
+                "password": DEMO_PASSWORD,
             },
         )
         assert login.status_code == 200, f"Login failed: {login.text}"
@@ -294,7 +296,7 @@ class TestLogoutFlow:
             f"{BASE}/auth/login/",
             json={
                 "email": "admin@andespadelclub.com",
-                "password": "Andes12345!",
+                "password": DEMO_PASSWORD,
             },
         )
         assert login.status_code == 200, f"Login failed: {login.text}"
@@ -360,7 +362,7 @@ class TestMeEndpoint:
             f"{BASE}/auth/login/",
             json={
                 "email": "admin@andespadelclub.com",
-                "password": "Andes12345!",
+                "password": DEMO_PASSWORD,
             },
         )
         assert login.status_code == 200, f"Login failed: {login.text}"
@@ -381,7 +383,7 @@ class TestMeEndpoint:
             f"{BASE}/auth/login/",
             json={
                 "email": "admin@andespadelclub.com",
-                "password": "Andes12345!",
+                "password": DEMO_PASSWORD,
             },
         )
         assert login.status_code == 200, f"Login failed: {login.text}"
@@ -420,7 +422,7 @@ class TestPasswordChangeFlow:
             f"{BASE}/auth/login/",
             json={
                 "email": "admin@andespadelclub.com",
-                "password": "Andes12345!",
+                "password": DEMO_PASSWORD,
             },
         )
         assert login.status_code == 200, f"Login failed: {login.text}"

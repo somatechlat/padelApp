@@ -3,6 +3,8 @@
 import pytest
 from playwright.sync_api import Page
 
+from conftest import DEMO_PASSWORD
+
 pytestmark = pytest.mark.e2e
 
 
@@ -88,7 +90,7 @@ class TestNavigation:
     def test_cliente_redirected_from_dashboard(self, page: Page):
         page.goto("/adminpanel/login/")
         page.fill('input[name="email"]', "cliente@andespadelclub.com")
-        page.fill('input[name="password"]', "Andes12345!")
+        page.fill('input[name="password"]', DEMO_PASSWORD)
         page.click('button[type="submit"]')
         page.wait_for_load_state("networkidle")
         # Should stay on login with error

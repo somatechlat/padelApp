@@ -13,16 +13,21 @@ if not BASE_URL:
     )
 
 ADMIN_EMAIL = "admin@andespadelclub.com"
-ADMIN_PASSWORD = "Andes12345!"
+# One password for every demo account, taken from the environment when one is
+# supplied (E2E_PASSWORD). Tests import this constant instead of inlining the
+# literal, so a run against a stack with throwaway accounts does not have to
+# use the public demo password. The default keeps dev behaving as before.
+DEMO_PASSWORD = os.environ.get("E2E_PASSWORD", "Andes12345!")
+ADMIN_PASSWORD = DEMO_PASSWORD
 
 GERENTE_EMAIL = "gerente@andespadelclub.com"
-GERENTE_PASSWORD = "Andes12345!"
+GERENTE_PASSWORD = DEMO_PASSWORD
 
 RECEPCION_EMAIL = "recepcion@andespadelclub.com"
-RECEPCION_PASSWORD = "Andes12345!"
+RECEPCION_PASSWORD = DEMO_PASSWORD
 
 CLIENTE_EMAIL = "cliente@andespadelclub.com"
-CLIENTE_PASSWORD = "Andes12345!"
+CLIENTE_PASSWORD = DEMO_PASSWORD
 
 
 @pytest.fixture(scope="session")

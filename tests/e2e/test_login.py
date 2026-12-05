@@ -3,6 +3,8 @@
 import pytest
 from playwright.sync_api import Page
 
+from conftest import DEMO_PASSWORD
+
 pytestmark = pytest.mark.e2e
 
 
@@ -19,7 +21,7 @@ class TestLogin:
     def test_login_success_admin(self, page: Page):
         page.goto("/adminpanel/login/")
         page.fill('input[name="email"]', "admin@andespadelclub.com")
-        page.fill('input[name="password"]', "Andes12345!")
+        page.fill('input[name="password"]', DEMO_PASSWORD)
         page.click('button[type="submit"]')
         page.wait_for_load_state("networkidle")
         assert "/adminpanel/dashboard/" in page.url or "/adminpanel/" in page.url
@@ -28,7 +30,7 @@ class TestLogin:
     def test_login_success_gerente(self, page: Page):
         page.goto("/adminpanel/login/")
         page.fill('input[name="email"]', "gerente@andespadelclub.com")
-        page.fill('input[name="password"]', "Andes12345!")
+        page.fill('input[name="password"]', DEMO_PASSWORD)
         page.click('button[type="submit"]')
         page.wait_for_load_state("networkidle")
         assert "/adminpanel/" in page.url
@@ -36,7 +38,7 @@ class TestLogin:
     def test_login_success_recepcionista(self, page: Page):
         page.goto("/adminpanel/login/")
         page.fill('input[name="email"]', "recepcion@andespadelclub.com")
-        page.fill('input[name="password"]', "Andes12345!")
+        page.fill('input[name="password"]', DEMO_PASSWORD)
         page.click('button[type="submit"]')
         page.wait_for_load_state("networkidle")
         assert "/adminpanel/" in page.url
@@ -53,7 +55,7 @@ class TestLogin:
     def test_login_cliente_denied(self, page: Page):
         page.goto("/adminpanel/login/")
         page.fill('input[name="email"]', "cliente@andespadelclub.com")
-        page.fill('input[name="password"]', "Andes12345!")
+        page.fill('input[name="password"]', DEMO_PASSWORD)
         page.click('button[type="submit"]')
         page.wait_for_load_state("networkidle")
         assert page.locator(".alert-error").is_visible()
