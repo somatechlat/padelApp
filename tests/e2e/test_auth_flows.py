@@ -47,7 +47,8 @@ class TestRegistrationFlow:
             json={
                 "email": unique_email,
                 "password": "SecurePass123!",
-                "full_name": "E2E Test User",
+                "first_name": "E2E",
+                "last_name": "Test User",
                 "phone": "0991234567",
                 "consent_version": "1.0",
             },
@@ -62,7 +63,8 @@ class TestRegistrationFlow:
             json={
                 "email": unique_email,
                 "password": "SecurePass123!",
-                "full_name": "E2E Test User",
+                "first_name": "E2E",
+                "last_name": "Test User",
                 "consent_version": "1.0",
             },
         )
@@ -71,7 +73,8 @@ class TestRegistrationFlow:
             json={
                 "email": unique_email,
                 "password": "SecurePass123!",
-                "full_name": "Duplicate",
+                "first_name": "Duplicate",
+                "last_name": "User",
                 "consent_version": "1.0",
             },
         )
@@ -83,7 +86,8 @@ class TestRegistrationFlow:
             json={
                 "email": "weak@test.com",
                 "password": "123",
-                "full_name": "Weak",
+                "first_name": "Weak",
+                "last_name": "User",
                 "consent_version": "1.0",
             },
         )
@@ -95,7 +99,8 @@ class TestRegistrationFlow:
             json={
                 "email": "noconsent@test.com",
                 "password": "SecurePass123!",
-                "full_name": "No Consent",
+                "first_name": "No",
+                "last_name": "Consent",
             },
         )
         assert resp.status_code == 400
@@ -107,7 +112,8 @@ class TestRegistrationFlow:
             json={
                 "email": unique_email,
                 "password": "SecurePass123!",
-                "full_name": "Full Flow User",
+                "first_name": "Full",
+                "last_name": "Flow",
                 "consent_version": "1.0",
             },
         )
@@ -131,7 +137,8 @@ class TestRegistrationFlow:
             json={
                 "email": unique_email,
                 "password": "SecurePass123!",
-                "full_name": "Unverified User",
+                "first_name": "Unverified",
+                "last_name": "User",
                 "consent_version": "1.0",
             },
         )
