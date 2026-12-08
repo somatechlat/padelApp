@@ -401,13 +401,17 @@ class TestSettingsClubAdmin:
         assert venue.home_greeting_tagline_i18n == {"es": "Hola"}
 
 
-class TestPriceRuleAdmin:
-    """Every number a price rule carries is typed by the operator into this form."""
+class TestTariffAdmin:
+    """Every number a price band carries is typed by the operator into this form.
+
+    The CRUD moved from Ajustes to /adminpanel/tariffs/ (per-court bands).
+    """
 
     def _band(self, **overrides):
         payload = {
             "action": "create_pricerule",
             "name": "Franja noche",
+            "court": "",
             "zone": "pico",
             "scope": "weekdays",
             "day_of_week": "",
@@ -421,19 +425,27 @@ class TestPriceRuleAdmin:
         payload.update(overrides)
         return payload
 
-    def test_settings_renders_band_fields(self, client, staff_user, venue):
+    def test_tariffs_renders_band_fields(self, client, staff_user, venue):
         client.force_login(staff_user)
-        content = client.get("/adminpanel/settings/").content.decode()
+        content = client.get("/adminpanel/tariffs/").content.decode()
         for name in (
             'name="start_time"',
             'name="end_time"',
             'name="price"',
             'name="scope"',
             'name="day_of_week"',
+            'name="court"',
         ):
-            assert name in content, f"settings.html missing field {name}"
+            assert name in content, f"tariffs.html missing field {name}"
 
-    def test_settings_lists_price_rule_rows(self, client, staff_user, venue):
+    def test_settings_no_longer_edits_price_rules(self, client, staff_user, venue):
+        """The CRUD lives in Tarifas now; Ajustes keeps bank details and policies."""
+        client.force_login(staff_user)
+        content = client.get("/adminpanel/settings/").content.decode()
+        assert "create_pricerule" not in content
+        assert "openEditPriceRule" not in content
+
+    def test_tariffs_lists_price_rule_rows(self, client, staff_user, venue, court):
         """Renders a real row of each flavour; a bad filter here is a 500 in the panel."""
         PriceRule.objects.create(
             venue=venue,
@@ -445,12 +457,14 @@ class TestPriceRuleAdmin:
             price="32.00",
         )
         PriceRule.objects.create(venue=venue, name="Por multiplicador", multiplier="1.50")
+        PriceRule.objects.create(venue=venue, name="De Cancha 1", court=court, price="9.00")
         client.force_login(staff_user)
-        resp = client.get("/adminpanel/settings/")
+        resp = client.get("/adminpanel/tariffs/")
         assert resp.status_code == 200
         content = resp.content.decode()
         assert "Por precio" in content
         assert "Por multiplicador" in content
+        assert "De Cancha 1" in content
         assert "32.00" in content
         assert "x1.5" in content
         assert "17:00 – 23:00" in content
@@ -460,7 +474,7 @@ class TestPriceRuleAdmin:
 
     def test_create_band_with_absolute_price(self, client, staff_user, venue):
         client.force_login(staff_user)
-        resp = client.post("/adminpanel/settings/", self._band())
+        resp = client.post("/adminpanel/tariffs/", self._band())
         assert resp.status_code == 302
         rule = PriceRule.objects.get(name="Franja noche")
         assert rule.price == Decimal("32.00")
@@ -468,12 +482,20 @@ class TestPriceRuleAdmin:
         assert rule.start_time == time(17, 0)
         assert rule.end_time == time(23, 0)
         assert rule.scope == "weekdays"
+        assert rule.court_id is None
         assert AuditLog.objects.filter(action="admin.pricerule_create").exists()
+
+    def test_create_band_for_one_court(self, client, staff_user, venue, court):
+        client.force_login(staff_user)
+        resp = client.post("/adminpanel/tariffs/", self._band(court=str(court.id)))
+        assert resp.status_code == 302
+        rule = PriceRule.objects.get(name="Franja noche")
+        assert rule.court == court
 
     def test_create_band_with_multiplier_and_no_window(self, client, staff_user, venue):
         client.force_login(staff_user)
         resp = client.post(
-            "/adminpanel/settings/",
+            "/adminpanel/tariffs/",
             self._band(
                 name="Todo el día",
                 scope="all",
@@ -492,45 +514,89 @@ class TestPriceRuleAdmin:
 
     def test_price_and_multiplier_together_are_rejected(self, client, staff_user, venue):
         client.force_login(staff_user)
-        client.post("/adminpanel/settings/", self._band(multiplier="1.50"))
+        client.post("/adminpanel/tariffs/", self._band(multiplier="1.50"))
         assert not PriceRule.objects.exists()
 
     def test_neither_price_nor_multiplier_is_rejected(self, client, staff_user, venue):
         client.force_login(staff_user)
-        client.post("/adminpanel/settings/", self._band(price="", multiplier=""))
+        client.post("/adminpanel/tariffs/", self._band(price="", multiplier=""))
         assert not PriceRule.objects.exists()
 
     def test_half_a_window_is_rejected(self, client, staff_user, venue):
         client.force_login(staff_user)
-        client.post("/adminpanel/settings/", self._band(end_time=""))
+        client.post("/adminpanel/tariffs/", self._band(end_time=""))
         assert not PriceRule.objects.exists()
 
     def test_end_before_start_is_rejected(self, client, staff_user, venue):
         client.force_login(staff_user)
-        client.post("/adminpanel/settings/", self._band(start_time="23:00", end_time="17:00"))
+        client.post("/adminpanel/tariffs/", self._band(start_time="23:00", end_time="17:00"))
         assert not PriceRule.objects.exists()
 
     def test_unparseable_price_is_rejected(self, client, staff_user, venue):
         client.force_login(staff_user)
-        client.post("/adminpanel/settings/", self._band(price="treinta"))
+        client.post("/adminpanel/tariffs/", self._band(price="treinta"))
         assert not PriceRule.objects.exists()
 
     def test_negative_price_is_rejected(self, client, staff_user, venue):
         client.force_login(staff_user)
-        client.post("/adminpanel/settings/", self._band(price="-5.00"))
+        client.post("/adminpanel/tariffs/", self._band(price="-5.00"))
         assert not PriceRule.objects.exists()
 
     def test_missing_name_is_rejected(self, client, staff_user, venue):
         client.force_login(staff_user)
-        client.post("/adminpanel/settings/", self._band(name="   "))
+        client.post("/adminpanel/tariffs/", self._band(name="   "))
         assert not PriceRule.objects.exists()
+
+    def test_overlapping_band_for_the_same_court_and_days_is_rejected(
+        self, client, staff_user, venue, court
+    ):
+        client.force_login(staff_user)
+        client.post("/adminpanel/tariffs/", self._band(court=str(court.id)))
+        client.post(
+            "/adminpanel/tariffs/",
+            self._band(name="Traslapada", court=str(court.id), start_time="18:00", end_time="22:00"),
+        )
+        assert PriceRule.objects.count() == 1  # only the first band exists
+
+    def test_same_hours_on_a_different_day_selection_are_allowed(
+        self, client, staff_user, venue, court
+    ):
+        client.force_login(staff_user)
+        client.post("/adminpanel/tariffs/", self._band(court=str(court.id)))
+        client.post(
+            "/adminpanel/tariffs/",
+            self._band(name="Los lunes", court=str(court.id), day_of_week="0"),
+        )
+        assert PriceRule.objects.count() == 2
+
+    def test_overlapping_band_on_another_court_is_allowed(
+        self, client, staff_user, venue, court
+    ):
+        from apps.courts.models import Court
+
+        other = Court.objects.create(venue=venue, name="Cancha 2", price_base="10.00")
+        client.force_login(staff_user)
+        client.post("/adminpanel/tariffs/", self._band(court=str(court.id)))
+        client.post("/adminpanel/tariffs/", self._band(name="Otra", court=str(other.id)))
+        assert PriceRule.objects.count() == 2
+
+    def test_toggle_activates_and_deactivates(self, client, staff_user, venue):
+        client.force_login(staff_user)
+        client.post("/adminpanel/tariffs/", self._band())
+        rule = PriceRule.objects.get(name="Franja noche")
+        client.post("/adminpanel/tariffs/", {"action": "toggle_pricerule", "pricerule_id": rule.id})
+        rule.refresh_from_db()
+        assert rule.active is False
+        client.post("/adminpanel/tariffs/", {"action": "toggle_pricerule", "pricerule_id": rule.id})
+        rule.refresh_from_db()
+        assert rule.active is True
 
     def test_edit_updates_the_band(self, client, staff_user, venue):
         client.force_login(staff_user)
-        client.post("/adminpanel/settings/", self._band())
+        client.post("/adminpanel/tariffs/", self._band())
         rule = PriceRule.objects.get(name="Franja noche")
         resp = client.post(
-            "/adminpanel/settings/",
+            "/adminpanel/tariffs/",
             self._band(
                 action="edit_pricerule",
                 pricerule_id=str(rule.id),
@@ -547,6 +613,28 @@ class TestPriceRuleAdmin:
         assert rule.start_time == time(18, 0)
         assert rule.scope == "weekend"
         assert AuditLog.objects.filter(action="admin.pricerule_edit").exists()
+
+    def test_delete_removes_the_band(self, client, staff_user, venue):
+        client.force_login(staff_user)
+        client.post("/adminpanel/tariffs/", self._band())
+        rule = PriceRule.objects.get(name="Franja noche")
+        resp = client.post(
+            "/adminpanel/tariffs/", {"action": "delete_pricerule", "pricerule_id": rule.id}
+        )
+        assert resp.status_code == 302
+        assert not PriceRule.objects.exists()
+        assert AuditLog.objects.filter(action="admin.pricerule_delete").exists()
+
+    def test_recepcionista_cannot_open_tariffs(self, client, staff_users, venue):
+        """Pricing is owner-only: FinanceRequiredMixin = dueno/superadmin."""
+        client.force_login(staff_users["recepcionista"])
+        assert client.get("/adminpanel/tariffs/").status_code == 403
+
+    def test_recepcionista_cannot_create_a_band(self, client, staff_users, venue):
+        client.force_login(staff_users["recepcionista"])
+        resp = client.post("/adminpanel/tariffs/", self._band())
+        assert resp.status_code == 403
+        assert not PriceRule.objects.exists()
 
 
 class TestBannersAdminCRUD:

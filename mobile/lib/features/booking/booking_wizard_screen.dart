@@ -38,7 +38,13 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
   DateTime _visibleMonth = DateTime.now();
   Duration? _start;
   int _duration = 90;
+
+  /// Players the booking is priced for (per-person rate × players × hours).
+  int _players = 1;
   String? _price;
+
+  /// Per-person share of [_price], straight from the preview response.
+  String? _perPerson;
   String? _error;
   bool _submitting = false;
   // The booking is committed before payment UI, so a user who backs out of
@@ -123,6 +129,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
       _error = null;
       _court = null;
       _price = null;
+      _perPerson = null;
       _courtsFree = [];
     });
     try {
@@ -176,6 +183,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                 'date': _fmtDate(_date),
                 'start_time': fmtBookTime(start),
                 'duration_minutes': _duration,
+                'players': _players,
               },
             );
             price = '${preview['price']}';
@@ -214,10 +222,13 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
         'date': _fmtDate(_date),
         'start_time': fmtBookTime(start),
         'duration_minutes': _duration,
+        'players': _players,
       });
       if (!mounted) return;
+      final perPerson = data['per_person'];
       setState(() {
         _price = '${data['price']}';
+        _perPerson = perPerson == null ? null : '$perPerson';
         _error = null;
       });
     } catch (e) {
@@ -253,6 +264,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
           'date': _fmtDate(_date),
           'start_time': fmtBookTime(start),
           'duration_minutes': _duration,
+          'players': _players,
         });
         bookingId = booking['id'] as int;
         priceRaw = booking['price'];
@@ -331,6 +343,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
       _start = null;
       _court = null;
       _price = null;
+      _perPerson = null;
     });
     _loadAvailableStarts();
   }
@@ -341,8 +354,22 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
       _start = null;
       _court = null;
       _price = null;
+      _perPerson = null;
     });
     _loadAvailableStarts();
+  }
+
+  void _onPlayersSelected(int p) {
+    // Mirror _onDurationSelected: a quote is only valid for the player count
+    // it was taken with, so the stale total must never survive the change.
+    setState(() {
+      _players = p;
+      _price = null;
+      _perPerson = null;
+    });
+    // Re-quote straight away when a court is already on the table; otherwise
+    // the next step's quote calls pick the new count up on their own.
+    _previewPrice();
   }
 
   void _onStartSelected(Duration? d) {
@@ -350,6 +377,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
       _start = d;
       _court = null;
       _price = null;
+      _perPerson = null;
       _error = null;
     });
   }
@@ -385,6 +413,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
           selectedDate: _date,
           visibleMonth: _visibleMonth,
           duration: _duration,
+          players: _players,
           start: _start,
           starts: _starts,
           loadingStarts: _loadingStarts,
@@ -392,6 +421,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
           onMonthChanged: _onMonthChanged,
           onDateSelected: _onDateSelected,
           onDurationSelected: _onDurationSelected,
+          onPlayersSelected: _onPlayersSelected,
           onStartSelected: _onStartSelected,
           onContinue: () {
             setState(() => _step = 1);
@@ -442,6 +472,15 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
   Widget _buildSummaryStep(AppLocalizations l10n) {
     final court = _court!;
     final theme = Theme.of(context);
+    // The server's `per_person` is authoritative; the division is only a
+    // fallback for a preview that answered before that field existed.
+    String? perPerson = _perPerson;
+    if (perPerson == null && _price != null) {
+      final total = double.tryParse(_price!);
+      if (total != null) {
+        perPerson = (total / _players).toStringAsFixed(2);
+      }
+    }
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
@@ -461,6 +500,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                     DateFormat('EEEE, d MMM', l10n.localeName).format(_date)),
                 if (_start != null) _row(l10n.labelHour, fmtBookTime(_start!)),
                 _row(l10n.duration, '$_duration ${l10n.durationMin}'),
+                _row(l10n.players, '$_players'),
                 const Divider(height: AppSpacing.lg),
                 Row(
                   children: [
@@ -477,6 +517,22 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                     ),
                   ],
                 ),
+                // The total above is what the booker pays — it stays the big
+                // number. The per-person share is context, nothing more.
+                if (perPerson != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '\$$perPerson ${l10n.perPerson}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurface
+                              .withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

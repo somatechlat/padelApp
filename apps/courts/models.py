@@ -202,7 +202,12 @@ class Court(models.Model):
         max_length=10, choices=CourtType.choices, default=CourtType.TECHADA
     )
     has_lighting = models.BooleanField(default=False)
-    price_base = models.DecimalField(max_digits=8, decimal_places=2)
+    price_base = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        verbose_name="precio base por persona/hora",
+        help_text="Precio por persona y hora. Es la tarifa que se aplica cuando ninguna banda horaria la cubre.",
+    )
     image = models.ImageField(
         upload_to="courts/%Y/%m/", blank=True, null=True, help_text="Foto de la cancha"
     )

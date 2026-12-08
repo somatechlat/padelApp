@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from apps.bookings.models import Booking
@@ -9,7 +11,10 @@ class BookingCreateSerializer(serializers.Serializer):
     date = serializers.DateField()
     start_time = serializers.TimeField()
     duration_minutes = serializers.IntegerField(min_value=30, max_value=240)
-    players = serializers.IntegerField(min_value=1, max_value=8, default=4)
+    # Optional so the published app (build 13), which never sends it, keeps
+    # booking at the whole-court equivalent (4 shares). The new wizard always
+    # sends the count explicitly, starting at 1.
+    players = serializers.IntegerField(min_value=1, max_value=8, required=False)
 
     def create(self, validated_data):
         from apps.courts.models import Court
@@ -34,7 +39,9 @@ class BookingPreviewSerializer(serializers.Serializer):
     date = serializers.DateField()
     start_time = serializers.TimeField()
     duration_minutes = serializers.IntegerField(min_value=30, max_value=240)
+    players = serializers.IntegerField(min_value=1, max_value=8, required=False)
     price = serializers.DecimalField(max_digits=8, decimal_places=2, read_only=True)
+    per_person = serializers.DecimalField(max_digits=8, decimal_places=2, read_only=True)
 
     def validate(self, attrs):
         from apps.courts.models import Court
@@ -43,9 +50,12 @@ class BookingPreviewSerializer(serializers.Serializer):
             court = Court.objects.get(pk=attrs["court"], status="active")
         except Court.DoesNotExist as err:
             raise serializers.ValidationError({"court": "Cancha no encontrada o inactiva"}) from err
-        attrs["_price"] = BookingService.preview(
-            court, attrs["date"], attrs["start_time"], attrs["duration_minutes"]
+        players = attrs.get("players", 4)
+        total = BookingService.preview(
+            court, attrs["date"], attrs["start_time"], attrs["duration_minutes"], players
         )
+        attrs["_price"] = total
+        attrs["_per_person"] = (total / players).quantize(Decimal("0.01"))
         return attrs
 
 

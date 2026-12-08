@@ -31,7 +31,10 @@ class Booking(models.Model):
     start_time = models.TimeField()
     end_time = models.TimeField()
     duration_minutes = models.PositiveSmallIntegerField()
-    players = models.PositiveSmallIntegerField(default=4)
+    # One person books and pays the whole reservation; the wizard adds players.
+    # API calls that never send `players` (published app build 13) are priced
+    # as 4 shares at the serializer boundary, not here.
+    players = models.PositiveSmallIntegerField(default=1)
     price = models.DecimalField(max_digits=8, decimal_places=2)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING_PAYMENT)
     created_at = models.DateTimeField(auto_now_add=True)

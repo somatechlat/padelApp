@@ -21,6 +21,7 @@ class TestNavigation:
         assert any("Panel" in t for t in link_texts)
         assert any("Calendario" in t for t in link_texts)
         assert any("Canchas" in t for t in link_texts)
+        assert any("Tarifas" in t for t in link_texts)
         assert any("Usuarios" in t for t in link_texts)
         assert any("Pagos" in t for t in link_texts)
         assert any("Eventos" in t for t in link_texts)

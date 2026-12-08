@@ -325,6 +325,195 @@ class TestPriceRuleValidation:
         )
 
 
+class TestPerPersonPricing:
+    """The poster prices are PER PERSON per hour; the booker pays the whole party."""
+
+    def test_total_multiplies_rate_by_players_and_hours(self, court):
+        from apps.pricing.services import TariffService
+
+        day = timezone.localdate() + timedelta(days=1)
+        assert TariffService.compute(court, day, 90, time(10, 0), 4) == Decimal("72.00")
+        assert TariffService.compute(court, day, 60, time(10, 0), 2) == Decimal("24.00")
+
+    def test_default_is_one_player(self, court):
+        from apps.pricing.services import TariffService
+
+        day = timezone.localdate() + timedelta(days=1)
+        assert TariffService.compute(court, day, 60, time(10, 0)) == Decimal("12.00")
+
+    def test_band_price_is_per_person_too(self, court):
+        from apps.pricing.models import PriceRule
+        from apps.pricing.services import TariffService
+
+        PriceRule.objects.create(
+            venue=court.venue,
+            name="Noche",
+            scope="all",
+            start_time=time(17, 0),
+            end_time=time(23, 0),
+            price="8.00",
+            priority=20,
+        )
+        monday = _next_weekday(0)
+        assert TariffService.compute(court, monday, 60, time(19, 0), 4) == Decimal("32.00")
+
+
+class TestCourtSpecificRules:
+    """A band for one exact court beats a court-wide band at the same priority."""
+
+    @pytest.fixture
+    def other_court(self, venue):
+        from apps.courts.models import Court
+
+        return Court.objects.create(
+            venue=venue, name="Cancha 2", court_type="techada", price_base="10.00"
+        )
+
+    def test_court_beats_generic_at_equal_priority(self, court):
+        from apps.pricing.models import PriceRule
+        from apps.pricing.services import TariffService
+
+        PriceRule.objects.create(
+            venue=court.venue,
+            name="Generica",
+            court=None,
+            price="20.00",
+            priority=10,
+        )
+        PriceRule.objects.create(
+            venue=court.venue,
+            name="De esta cancha",
+            court=court,
+            price="30.00",
+            priority=10,
+        )
+        day = timezone.localdate() + timedelta(days=1)
+        assert TariffService.compute(court, day, 60, time(10, 0)) == Decimal("30.00")
+
+    def test_priority_still_dominates_court_scope(self, court):
+        from apps.pricing.models import PriceRule
+        from apps.pricing.services import TariffService
+
+        PriceRule.objects.create(
+            venue=court.venue,
+            name="Generica fuerte",
+            court=None,
+            price="20.00",
+            priority=90,
+        )
+        PriceRule.objects.create(
+            venue=court.venue,
+            name="De esta cancha",
+            court=court,
+            price="30.00",
+            priority=10,
+        )
+        day = timezone.localdate() + timedelta(days=1)
+        assert TariffService.compute(court, day, 60, time(10, 0)) == Decimal("20.00")
+
+    def test_a_court_rule_does_not_leak_to_other_courts(self, court, other_court):
+        from apps.pricing.models import PriceRule
+        from apps.pricing.services import TariffService
+
+        PriceRule.objects.create(
+            venue=court.venue,
+            name="Solo Cancha 1",
+            court=court,
+            price="30.00",
+            priority=10,
+        )
+        day = timezone.localdate() + timedelta(days=1)
+        assert TariffService.compute(court, day, 60, time(10, 0)) == Decimal("30.00")
+        assert TariffService.compute(other_court, day, 60, time(10, 0)) == Decimal("10.00")
+
+
+class TestPosterBands:
+    """Acceptance fixture: the club's real 'Horarios y Costos' poster.
+
+    Lun-Vie 06:00-08:30 $6 - 09:00-16:30 $5 - 17:00-22:30 $8;
+    Fin de semana 17:00-22:30 $6. Every price is per person per hour.
+    """
+
+    @pytest.fixture
+    def poster_court(self, venue):
+        from apps.courts.models import Court
+
+        return Court.objects.create(
+            venue=venue, name="Cancha Ambacar", court_type="techada", price_base="5.00"
+        )
+
+    @pytest.fixture
+    def poster_rules(self, venue):
+        from apps.pricing.models import PriceRule
+
+        bands = [
+            ("Manana entre semana", "weekdays", time(6, 0), time(8, 30), "6.00"),
+            ("Valle entre semana", "weekdays", time(9, 0), time(16, 30), "5.00"),
+            ("Noche entre semana", "weekdays", time(17, 0), time(22, 30), "8.00"),
+            ("Noche fin de semana", "weekend", time(17, 0), time(22, 30), "6.00"),
+        ]
+        return [
+            PriceRule.objects.create(
+                venue=venue,
+                name=name,
+                scope=scope,
+                start_time=start,
+                end_time=end,
+                price=price,
+                priority=20,
+            )
+            for name, scope, start, end, price in bands
+        ]
+
+    def test_wednesday_night_four_players(self, poster_court, poster_rules):
+        from apps.pricing.services import TariffService
+
+        wednesday = _next_weekday(2)
+        # 4 x $8 x 1.5h = $48, the example the operator signed off on.
+        assert TariffService.compute(poster_court, wednesday, 90, time(18, 0), 4) == Decimal(
+            "48.00"
+        )
+
+    def test_each_weekday_band_resolves_its_own_price(self, poster_court, poster_rules):
+        from apps.pricing.services import TariffService
+
+        monday = _next_weekday(0)
+        assert TariffService.per_person_rate(poster_court, monday, time(7, 0)) == Decimal("6.00")
+        assert TariffService.per_person_rate(poster_court, monday, time(12, 0)) == Decimal("5.00")
+        assert TariffService.per_person_rate(poster_court, monday, time(20, 0)) == Decimal("8.00")
+
+    def test_weekend_night_band(self, poster_court, poster_rules):
+        from apps.pricing.services import TariffService
+
+        saturday = _next_weekday(5)
+        assert TariffService.per_person_rate(poster_court, saturday, time(19, 0)) == Decimal("6.00")
+        assert TariffService.compute(poster_court, saturday, 60, time(19, 0), 2) == Decimal("12.00")
+
+    def test_uncovered_time_falls_back_to_the_court_base(self, poster_court, poster_rules):
+        from apps.pricing.services import TariffService
+
+        saturday = _next_weekday(5)
+        # Saturday 10:00 is outside every band: the court's base $5 applies.
+        assert TariffService.compute(poster_court, saturday, 60, time(10, 0), 2) == Decimal("10.00")
+
+    def test_a_single_hour_band(self, poster_court):
+        from apps.pricing.models import PriceRule
+        from apps.pricing.services import TariffService
+
+        PriceRule.objects.create(
+            venue=poster_court.venue,
+            name="Solo las 6",
+            scope="weekdays",
+            start_time=time(6, 0),
+            end_time=time(7, 0),
+            price="6.00",
+            priority=20,
+        )
+        monday = _next_weekday(0)
+        assert TariffService.per_person_rate(poster_court, monday, time(6, 0)) == Decimal("6.00")
+        assert TariffService.per_person_rate(poster_court, monday, time(7, 0)) == Decimal("5.00")
+
+
 def _next_weekday(target: int):
     day = timezone.localdate() + timedelta(days=1)
     while day.weekday() != target:

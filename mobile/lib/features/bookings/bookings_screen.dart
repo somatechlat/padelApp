@@ -153,7 +153,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
                 subtitle: Text(
                   '${dateShort(l10n, b['date'] as String?)} · '
                   '${timeShort(b['start_time'] as String?)} · '
-                  '${b['duration_minutes']} ${l10n.durationMin}',
+                  '${b['duration_minutes']} ${l10n.durationMin} · '
+                  '${b['players'] ?? 1} ${l10n.players}',
                 ),
                 trailing: StatusChip(label: label, color: color),
                 onTap: cancellable ? () => _cancelBooking(b) : null,

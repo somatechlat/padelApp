@@ -32,12 +32,12 @@ class TestSettings:
             or "policy" in content.lower()
         )
 
-    def test_settings_shows_price_rules(self, admin_page: Page):
+    def test_settings_no_longer_hosts_price_rules(self, admin_page: Page):
+        """The price-band editor moved to Admin > Tarifas; Ajustes keeps policies."""
         admin_page.goto("/adminpanel/settings/")
         content = admin_page.content()
-        assert (
-            "precio" in content.lower() or "price" in content.lower() or "tarifa" in content.lower()
-        )
+        assert "create_pricerule" not in content
+        assert "openEditPriceRule" not in content
 
     def test_settings_read_only(self, admin_page: Page):
         """Settings is editable: club contact form fields must exist as inputs.

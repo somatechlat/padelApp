@@ -19,6 +19,35 @@ logger = logging.getLogger(__name__)
 DEMO_PASSWORD = "Andes12345!"
 
 
+def seed_poster_bands(venue):
+    """The club's real 'Horarios y Costos' poster, per person per hour.
+
+    Lun-Vie 06:00-08:30 $6 - 09:00-16:30 $5 - 17:00-22:30 $8;
+    Fin de semana 17:00-22:30 $6. Uncovered hours fall back to the court's
+    base price. Idempotent: keyed by venue + name.
+    """
+    from apps.pricing.models import PriceRule
+
+    bands = [
+        ("Manana entre semana", PriceRule.Scope.WEEKDAYS, dtime(6, 0), dtime(8, 30), "6.00"),
+        ("Valle entre semana", PriceRule.Scope.WEEKDAYS, dtime(9, 0), dtime(16, 30), "5.00"),
+        ("Noche entre semana", PriceRule.Scope.WEEKDAYS, dtime(17, 0), dtime(22, 30), "8.00"),
+        ("Noche fin de semana", PriceRule.Scope.WEEKEND, dtime(17, 0), dtime(22, 30), "6.00"),
+    ]
+    for name, scope, start, end, price in bands:
+        PriceRule.objects.get_or_create(
+            venue=venue,
+            name=name,
+            defaults={
+                "scope": scope,
+                "start_time": start,
+                "end_time": end,
+                "price": price,
+                "priority": 20,
+            },
+        )
+
+
 class Command(BaseCommand):
     help = "Seed an idempotent demo dataset: users, courts, events, tournaments, news, sample bookings."
 
@@ -98,6 +127,8 @@ class Command(BaseCommand):
                         weekday=weekday,
                         defaults={"open_time": open_at, "close_time": close_at, "is_active": True},
                     )
+
+        seed_poster_bands(venue)
 
         now = timezone.now()
         today = timezone.localdate()

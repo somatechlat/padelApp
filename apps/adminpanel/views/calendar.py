@@ -147,6 +147,13 @@ class CalendarView(StaffRequiredMixin, TemplateView):
         except (ValueError, TypeError):
             messages.error(request, "Duracion invalida.")
             return
+        try:
+            players = int(request.POST.get("players") or 1)
+        except (ValueError, TypeError):
+            players = 1
+        if players < 1 or players > 8:
+            messages.error(request, "Numero de jugadores invalido (1-8).")
+            return
         court = get_object_or_404(Court, id=request.POST.get("court_id"))
         user = get_object_or_404(User, id=request.POST.get("user_id"))
         try:
@@ -162,7 +169,7 @@ class CalendarView(StaffRequiredMixin, TemplateView):
         # reservations would stand. `confirm` then flips them to BOOKED and
         # sends the user + admin notifications, so there is no notify_task here.
         try:
-            booking = BookingService.hold(user, court, date_val, start_time_val, duration)
+            booking = BookingService.hold(user, court, date_val, start_time_val, duration, players)
             BookingService.confirm(booking)
         except ValueError as exc:
             messages.error(request, str(exc))

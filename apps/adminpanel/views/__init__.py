@@ -13,6 +13,7 @@ from apps.adminpanel.views.events import EventsAdminView
 from apps.adminpanel.views.payments import PaymentsAdminView
 from apps.adminpanel.views.reports import ReportsAdminView
 from apps.adminpanel.views.settings import SettingsAdminView
+from apps.adminpanel.views.tariffs import TariffsAdminView
 from apps.adminpanel.views.users import UsersAdminView
 
 __all__ = [
@@ -27,5 +28,6 @@ __all__ = [
     "PaymentsAdminView",
     "ReportsAdminView",
     "SettingsAdminView",
+    "TariffsAdminView",
     "UsersAdminView",
 ]

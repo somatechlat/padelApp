@@ -58,7 +58,12 @@ class BookingViewSet(GenericViewSet, CreateModelMixin, ListModelMixin, RetrieveM
     def preview(self, request):
         serializer = BookingPreviewSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        return Response({"price": str(serializer.validated_data["_price"])})
+        return Response(
+            {
+                "price": str(serializer.validated_data["_price"]),
+                "per_person": str(serializer.validated_data["_per_person"]),
+            }
+        )
 
     @action(detail=True, methods=["post"])
     def confirm(self, request, pk=None):

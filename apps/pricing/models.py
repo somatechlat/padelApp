@@ -17,6 +17,15 @@ class PriceRule(models.Model):
         WEEKEND = "weekend", "Fin de semana"
 
     venue = models.ForeignKey("courts.Venue", on_delete=models.CASCADE, related_name="price_rules")
+    court = models.ForeignKey(
+        "courts.Court",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="price_rules",
+        verbose_name="cancha",
+        help_text="Sin seleccionar: la regla aplica a todas las canchas.",
+    )
     name = models.CharField(max_length=120)
     zone = models.CharField(max_length=8, choices=Zone.choices, default=Zone.VALLE)
     day_of_week = models.PositiveSmallIntegerField(
@@ -52,14 +61,14 @@ class PriceRule(models.Model):
         decimal_places=2,
         null=True,
         blank=True,
-        verbose_name="precio por hora",
+        verbose_name="precio por persona/hora",
     )
     multiplier = models.DecimalField(
         max_digits=6,
         decimal_places=3,
         null=True,
         blank=True,
-        verbose_name="multiplicador",
+        verbose_name="multiplicador sobre el precio base por persona",
     )
     priority = models.PositiveSmallIntegerField(default=10)
     active = models.BooleanField(default=True)

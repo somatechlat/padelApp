@@ -254,6 +254,12 @@ class FakeApi extends ApiClient {
   /// Bodies posted to `POST /tournaments/<id>/register/`, in order.
   final List<Map<String, Object?>> tournamentRegisterBodies = <Map<String, Object?>>[];
 
+  /// Bodies posted to `POST /bookings/preview/`, in order.
+  final List<Map<String, Object?>> previewBodies = <Map<String, Object?>>[];
+
+  /// Bodies posted to `POST /bookings/`, in order.
+  final List<Map<String, Object?>> bookingCreateBodies = <Map<String, Object?>>[];
+
   /// True once `logout` has run.
   bool get loggedOut => logoutRefreshes.isNotEmpty;
 
@@ -316,6 +322,16 @@ class FakeApi extends ApiClient {
         };
       case '/auth/password-reset/confirm/':
         return <String, Object?>{'detail': 'Contrasena actualizada'};
+      case '/bookings/preview/':
+        previewBodies.add(body);
+        return <String, Object?>{'price': '48.00', 'per_person': '12.00'};
+      case '/bookings/':
+        bookingCreateBodies.add(body);
+        return <String, Object?>{
+          'id': 1,
+          'price': '48.00',
+          'players': body['players'] ?? 4,
+        };
       default:
         if (RegExp(r'^/tournaments/\d+/register/$').hasMatch(path)) {
           tournamentRegisterBodies.add(body);

@@ -495,6 +495,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get perHour => 'por hora';
 
   @override
+  String get perPerson => 'por persona';
+
+  @override
   String get payTransfer => 'Pagar por transferencia';
 
   @override

@@ -14,6 +14,7 @@ class BookingWhenStep extends StatelessWidget {
     required this.selectedDate,
     required this.visibleMonth,
     required this.duration,
+    required this.players,
     required this.start,
     required this.starts,
     required this.loadingStarts,
@@ -21,6 +22,7 @@ class BookingWhenStep extends StatelessWidget {
     required this.onMonthChanged,
     required this.onDateSelected,
     required this.onDurationSelected,
+    required this.onPlayersSelected,
     required this.onStartSelected,
     required this.onContinue,
   });
@@ -29,6 +31,7 @@ class BookingWhenStep extends StatelessWidget {
   final DateTime selectedDate;
   final DateTime visibleMonth;
   final int duration;
+  final int players;
   final Duration? start;
   final List<Map<String, dynamic>> starts;
   final bool loadingStarts;
@@ -38,6 +41,7 @@ class BookingWhenStep extends StatelessWidget {
   final ValueChanged<DateTime> onMonthChanged;
   final ValueChanged<DateTime> onDateSelected;
   final ValueChanged<int> onDurationSelected;
+  final ValueChanged<int> onPlayersSelected;
   final ValueChanged<Duration?> onStartSelected;
   final VoidCallback onContinue;
 
@@ -76,7 +80,19 @@ class BookingWhenStep extends StatelessWidget {
           onDurationSelected: onDurationSelected,
         ),
         const SizedBox(height: AppSpacing.lg),
-        // ── 3. Real free times ──
+        // ── 3. Players ──
+        Text(
+          l10n.players,
+          style: theme.textTheme.titleMedium?.copyWith(
+              fontSize: BookDim.sectionTitleSize, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _PlayersRow(
+          players: players,
+          onPlayersSelected: onPlayersSelected,
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        // ── 4. Real free times ──
         Text(
           l10n.stepStartTime,
           style: theme.textTheme.titleMedium?.copyWith(
@@ -143,6 +159,40 @@ class _DurationRow extends StatelessWidget {
             ),
           ),
         ],
+      ],
+    );
+  }
+}
+
+class _PlayersRow extends StatelessWidget {
+  const _PlayersRow({
+    required this.players,
+    required this.onPlayersSelected,
+  });
+
+  final int players;
+  final ValueChanged<int> onPlayersSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    // Same chip styling as _DurationRow; a Wrap because eight chips do not fit
+    // one row at phone widths.
+    return Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      children: [
+        for (final p in kBookingPlayers)
+          ChoiceChip(
+            label: Text(
+              '$p',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: BookDim.chipLabelSize,
+                  fontWeight: FontWeight.w700),
+            ),
+            selected: players == p,
+            onSelected: (_) => onPlayersSelected(p),
+          ),
       ],
     );
   }

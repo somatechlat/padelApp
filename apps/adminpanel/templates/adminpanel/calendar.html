@@ -45,6 +45,11 @@
           <option value="90">90 Minutos</option>
           <option value="120">120 Minutos</option>
         </select>
+
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">JUGADORES (EL PRECIO ES POR PERSONA)</label>
+        <select name="players">
+          {% for n in "12345678" %}<option value="{{ n }}" {% if n == "1" %}selected{% endif %}>{{ n }}</option>{% endfor %}
+        </select>
       </div>
 
       <div style="display: flex; justify-content: flex-end; gap: 12px;">

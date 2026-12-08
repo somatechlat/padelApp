@@ -4,18 +4,51 @@ from apps.pricing.models import PriceRule
 
 
 class TariffService:
-    """Reads every number it uses out of the database. Nothing is invented here."""
+    """Reads every number it uses out of the database. Nothing is invented here.
+
+    Prices are PER PERSON per hour. The total for a reservation is
+    ``per-person rate x players x hours``; the one person who books pays the
+    whole amount.
+    """
 
     @staticmethod
-    def compute(court, day, duration_minutes, start_time=None):
+    def compute(court, day, duration_minutes, start_time=None, players=1):
+        """Total price: per-person hourly rate x players x hours.
+
+        ``players`` defaults to 1 so callers that quote a single share keep
+        working; booking code passes the reservation's party size.
+        """
+        hourly = TariffService.per_person_rate(court, day, start_time)
+        hours = Decimal(duration_minutes) / Decimal("60")
+        total = hourly * Decimal(players) * hours
+        return total.quantize(Decimal("0.01"))
+
+    @staticmethod
+    def per_person_rate(court, day, start_time=None):
+        """The per-person hourly rate for `court` on `day` at `start_time`.
+
+        A rule that targets this exact court beats a court-wide rule at the
+        same priority; otherwise the highest priority wins. With no matching
+        rule the court's own base price applies.
+        """
+        from django.db.models import Case, IntegerField, Value, When
+
         rules = (
             PriceRule.objects.filter(venue=court.venue, active=True)
+            .annotate(
+                court_specific=Case(
+                    When(court__isnull=False, then=Value(1)),
+                    default=Value(0),
+                    output_field=IntegerField(),
+                )
+            )
             .filter(
                 models_day_matches(day),
+                models_court_matches(court),
                 models_type_or_none(court),
                 models_time_matches(start_time),
             )
-            .order_by("-priority")
+            .order_by("-priority", "-court_specific")
         )
         rule = rules.first()
         if rule is None:
@@ -26,8 +59,7 @@ class TariffService:
             hourly = Decimal(court.price_base) * Decimal(rule.multiplier)
         else:
             hourly = Decimal(court.price_base)
-        hours = Decimal(duration_minutes) / Decimal("60")
-        return (hourly * hours).quantize(Decimal("0.01"))
+        return hourly
 
 
 def models_day_matches(day):
@@ -55,6 +87,13 @@ def models_time_matches(start_time):
         start_time__lte=start_time,
         end_time__gt=start_time,
     )
+
+
+def models_court_matches(court):
+    from django.db.models import Q
+
+    # A rule for this exact court, or a rule left open to every court.
+    return Q(court=court) | Q(court__isnull=True)
 
 
 def models_type_or_none(court):

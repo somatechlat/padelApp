@@ -1052,6 +1052,12 @@ abstract class AppLocalizations {
   /// **'por hora'**
   String get perHour;
 
+  /// No description provided for @perPerson.
+  ///
+  /// In es, this message translates to:
+  /// **'por persona'**
+  String get perPerson;
+
   /// No description provided for @payTransfer.
   ///
   /// In es, this message translates to:

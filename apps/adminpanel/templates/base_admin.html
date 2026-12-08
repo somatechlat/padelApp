@@ -427,6 +427,9 @@
     <a href="{% url 'adminpanel:courts' %}" class="{% if request.resolver_match.url_name == 'courts' %}active{% endif %}">
       <span>🎾</span> Canchas
     </a>
+    <a href="{% url 'adminpanel:tariffs' %}" class="{% if request.resolver_match.url_name == 'tariffs' %}active{% endif %}">
+      <span>💰</span> Tarifas
+    </a>
     <a href="{% url 'adminpanel:users' %}" class="{% if request.resolver_match.url_name == 'users' %}active{% endif %}">
       <span>👥</span> Usuarios
     </a>

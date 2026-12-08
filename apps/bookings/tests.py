@@ -19,10 +19,20 @@ class TestBookingCreation:
         booking = BookingService.hold(user, scheduled_court, _future_day(), "10:00", 60)
         assert booking.status == "pending_payment"
         assert booking.duration_minutes == 60
-        assert booking.players == 4
+        assert booking.players == 1  # one person books; the wizard adds players
         assert booking.court == scheduled_court
         assert booking.price > 0
         assert booking.slots.count() == 2
+
+    def test_price_is_per_person_and_scales_with_players(self, scheduled_court, user):
+        from apps.bookings.services import BookingService
+
+        day = _future_day()
+        assert BookingService.preview(scheduled_court, day, "10:00", 60, 1) == Decimal("12.00")
+        assert BookingService.preview(scheduled_court, day, "10:00", 60, 4) == Decimal("48.00")
+        booking = BookingService.hold(user, scheduled_court, day, "10:00", 90, 4)
+        assert booking.players == 4
+        assert booking.price == Decimal("72.00")  # 12 x 4 x 1.5h
 
     def test_price_preview_matches_tariff(self, scheduled_court, user):
         from apps.bookings.services import BookingService

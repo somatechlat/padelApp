@@ -166,6 +166,7 @@
   "price": "Price",
   "total": "Total",
   "perHour": "per hour",
+  "perPerson": "per person",
   "payTransfer": "Pay by bank transfer",
   "payCard": "Pay by card",
   "paymentMethod": "Payment method",

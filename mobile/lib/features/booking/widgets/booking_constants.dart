@@ -4,6 +4,9 @@ const kBookingDurations = [90, 120];
 /// Occupancy grid granularity in minutes.
 const kSlotMinutes = 30;
 
+/// Player counts the booking wizard offers (the API accepts 1..8).
+const kBookingPlayers = [1, 2, 3, 4, 5, 6, 7, 8];
+
 /// Formats a [Duration] as `HH:mm`.
 String fmtBookTime(Duration d) {
   final h = d.inHours.toString().padLeft(2, '0');

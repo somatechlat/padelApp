@@ -13,6 +13,8 @@ def _future_day():
 
 class TestBookingAPI:
     def test_preview_returns_price(self, client, scheduled_court):
+        """No `players` key = the published app (build 13): priced as 4 shares,
+        the whole-court equivalent, so its totals never move."""
         resp = client.post(
             "/api/bookings/preview/",
             {
@@ -23,7 +25,23 @@ class TestBookingAPI:
             },
         )
         assert resp.status_code == status.HTTP_200_OK
-        assert resp.data["price"] == "12.00"
+        assert resp.data["price"] == "48.00"  # 12 x 4 legacy shares
+        assert resp.data["per_person"] == "12.00"
+
+    def test_preview_scales_with_players(self, client, scheduled_court):
+        resp = client.post(
+            "/api/bookings/preview/",
+            {
+                "court": scheduled_court.id,
+                "date": _future_day().isoformat(),
+                "start_time": "10:00",
+                "duration_minutes": 90,
+                "players": 2,
+            },
+        )
+        assert resp.status_code == status.HTTP_200_OK
+        assert resp.data["price"] == "36.00"  # 12 x 2 x 1.5h
+        assert resp.data["per_person"] == "18.00"
 
     def test_create_booking(self, client, scheduled_court):
         resp = client.post(
@@ -38,6 +56,22 @@ class TestBookingAPI:
         )
         assert resp.status_code == status.HTTP_201_CREATED
         assert resp.data["status"] == "pending_payment"
+        assert resp.data["players"] == 4
+        assert resp.data["price"] == "48.00"
+
+    def test_create_without_players_keeps_the_legacy_four(self, client, scheduled_court):
+        """Published app compatibility: absent players -> 4 shares stored."""
+        resp = client.post(
+            "/api/bookings/",
+            {
+                "court": scheduled_court.id,
+                "date": _future_day().isoformat(),
+                "start_time": "10:00",
+                "duration_minutes": 60,
+            },
+        )
+        assert resp.status_code == status.HTTP_201_CREATED
+        assert resp.data["players"] == 4
 
     def test_confirm_booking(self, client, scheduled_court):
         created = client.post(

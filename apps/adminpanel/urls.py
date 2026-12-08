@@ -11,6 +11,7 @@ urlpatterns = [
     path("dashboard/", views.DashboardView.as_view(), name="dashboard"),
     path("calendar/", views.CalendarView.as_view(), name="calendar"),
     path("courts/", views.CourtsAdminView.as_view(), name="courts"),
+    path("tariffs/", views.TariffsAdminView.as_view(), name="tariffs"),
     path("users/", views.UsersAdminView.as_view(), name="users"),
     path("payments/", views.PaymentsAdminView.as_view(), name="payments"),
     path("events/", views.EventsAdminView.as_view(), name="events"),

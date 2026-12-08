@@ -16,11 +16,11 @@ MAX_HOLDS_PER_USER = 5
 
 class BookingService:
     @staticmethod
-    def preview(court, day, start_time, duration_minutes):
-        return TariffService.compute(court, day, duration_minutes, start_time)
+    def preview(court, day, start_time, duration_minutes, players=1):
+        return TariffService.compute(court, day, duration_minutes, start_time, players)
 
     @staticmethod
-    def hold(user, court, day, start_time, duration_minutes, players=4):
+    def hold(user, court, day, start_time, duration_minutes, players=1):
         start_time = (
             time.fromisoformat(str(start_time)) if isinstance(start_time, str) else start_time
         )
@@ -57,7 +57,7 @@ class BookingService:
             if any(s.status != TimeSlot.Status.AVAILABLE for s in locked):
                 raise ValueError(_("La cancha no esta disponible en ese horario"))
 
-            price = TariffService.compute(court, day, duration_minutes, start_time)
+            price = TariffService.compute(court, day, duration_minutes, start_time, players)
             booking = Booking.objects.create(
                 user=user,
                 court=court,
