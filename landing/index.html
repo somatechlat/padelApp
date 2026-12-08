@@ -151,6 +151,7 @@
         .hero {
             position: relative; overflow: hidden;
             padding: clamp(3.5rem, 7vw, 6rem) 1.5rem;
+            text-align: center;
             background:
                 radial-gradient(900px 480px at 78% 15%, rgba(53,113,184,0.22), transparent 65%),
                 radial-gradient(700px 420px at 10% 90%, rgba(206,220,41,0.10), transparent 60%),
@@ -186,7 +187,7 @@
         .hero h1 span { color: var(--accent); }
         .hero-sub {
             font-size: clamp(1rem, 2.2vw, 1.18rem); color: var(--text-muted);
-            line-height: 1.7; max-width: 34rem; margin: 0 0 2rem;
+            line-height: 1.7; max-width: 34rem; margin: 0 auto 2rem;
         }
         .hero-actions {
             display: flex; flex-wrap: wrap; gap: 0.9rem;
@@ -231,6 +232,7 @@
         .hero-logo {
             position: relative;
             width: clamp(190px, 26vw, 310px); height: auto;
+            margin: 0 auto 1.6rem;
             filter: drop-shadow(0 20px 55px rgba(0,0,0,0.55));
         }
 
@@ -593,7 +595,7 @@
     <section class="hero" id="top">
         <img src="assets/logo.png" alt="Andes Pádel Club" class="hero-logo" width="170" height="170">
         <h1>Tu cancha de <span>pádel</span> en Ambato</h1>
-        <p>Reserva desde tu celular, paga como quieras, y únete a la comunidad de pádel más activa de Ambato.</p>
+        <p class="hero-sub">Reserva desde tu celular, paga como quieras, y únete a la comunidad de pádel más activa de Ambato.</p>
     </section>
 
     <!-- RESERVA -->
