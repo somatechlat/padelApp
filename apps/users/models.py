@@ -52,6 +52,15 @@ class User(AbstractUser):
         on_delete=models.SET_NULL,
         related_name="users",
     )
+    # A1/A2: CATEGORIA de padel del catalogo COMPARTIDO (torneos y ligas).
+    # Referencia perezosa a events.Category para no importar el otro app.
+    category = models.ForeignKey(
+        "events.Category",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="users",
+    )
     phone = models.CharField(max_length=20, blank=True)
     avatar = models.ImageField(upload_to="avatars/", null=True, blank=True)
     language_code = models.CharField(max_length=8, default="es", choices=settings.LANGUAGES)

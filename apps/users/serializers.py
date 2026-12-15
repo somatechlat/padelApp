@@ -2,6 +2,7 @@ from django.contrib.auth import authenticate, get_user_model, password_validatio
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
+from apps.events.models import Category
 from apps.notifications.models import DeviceToken
 from apps.users.models import SkillLevel
 
@@ -15,9 +16,18 @@ class SkillLevelSerializer(serializers.ModelSerializer):
         read_only_fields = ["id"]
 
 
+class CategorySerializer(serializers.ModelSerializer):
+    """Combo box options for the shared category catalog (A1) at signup."""
+
+    class Meta:
+        model = Category
+        fields = ["id", "name", "order", "is_active"]
+        read_only_fields = ["id"]
+
+
 class RegisterSerializer(serializers.Serializer):
     """Account creation form: Nombre, Apellido, Correo, Clave,
-    Fecha de nacimiento, Nivel de juego (categoría)."""
+    Fecha de nacimiento, Nivel de juego (categoría), Categoria."""
 
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True)
@@ -26,6 +36,13 @@ class RegisterSerializer(serializers.Serializer):
     birth_date = serializers.DateField(required=False, allow_null=True)
     skill_level = serializers.PrimaryKeyRelatedField(
         queryset=SkillLevel.objects.filter(is_active=True),
+        required=False,
+        allow_null=True,
+    )
+    # A2: categoria del catalogo compartido, opcional en el registro.
+    category_id = serializers.PrimaryKeyRelatedField(
+        source="category",
+        queryset=Category.objects.filter(is_active=True),
         required=False,
         allow_null=True,
     )
@@ -57,6 +74,7 @@ class RegisterSerializer(serializers.Serializer):
             full_name=f"{first} {last}".strip(),
             birth_date=validated_data.get("birth_date"),
             skill_level=validated_data.get("skill_level"),
+            category=validated_data.get("category"),
             phone=validated_data.get("phone", ""),
             consent_version=validated_data["consent_version"],
         )
@@ -64,7 +82,14 @@ class RegisterSerializer(serializers.Serializer):
 
         user.consent_ts = timezone.now()
         user.save(
-            update_fields=["consent_ts", "full_name", "first_name", "last_name", "skill_level"]
+            update_fields=[
+                "consent_ts",
+                "full_name",
+                "first_name",
+                "last_name",
+                "skill_level",
+                "category",
+            ]
         )
         return user
 
@@ -137,16 +162,32 @@ class UserSerializer(serializers.ModelSerializer):
             "birth_date",
             "skill_level",
             "skill_level_name",
+            "category",
+            "category_name",
             "phone",
             "language_code",
             "role",
             "status",
             "email_verified",
         ]
-        read_only_fields = ["email", "role", "status", "email_verified", "skill_level_name"]
+        # A2: el nivel y la categoria solo los cambia el admin (o la solicitud
+        # de cambio aprobada, A3) — nunca el propio usuario via /me.
+        read_only_fields = [
+            "email",
+            "role",
+            "status",
+            "email_verified",
+            "skill_level",
+            "skill_level_name",
+            "category",
+            "category_name",
+        ]
 
     skill_level_name = serializers.CharField(
         source="skill_level.name", read_only=True, default=None, allow_null=True
+    )
+    category_name = serializers.CharField(
+        source="category.name", read_only=True, default=None, allow_null=True
     )
 
 

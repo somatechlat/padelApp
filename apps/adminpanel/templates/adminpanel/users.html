@@ -3,6 +3,33 @@
 {% block page_title %}GESTION DE USUARIOS & ROLES (RBAC){% endblock %}
 
 {% block content %}
+<!-- H1: cumpleanos del mes / proximo mes -->
+<div class="cards-grid" style="margin-bottom: 24px;">
+  <a class="card" href="{{ bday_this.url }}" style="text-decoration: none;">
+    <div class="card-label">Cumpleanos de este mes</div>
+    <div class="card-value" style="color: var(--accent);">{{ bday_this.count }}</div>
+    <div style="font-size: 12px; color: var(--text-muted);">
+      {% if bday_this.days %}Dias: {{ bday_this.days|join:", " }}{% else %}Sin cumpleanos este mes{% endif %}
+    </div>
+  </a>
+  <a class="card" href="{{ bday_next.url }}" style="text-decoration: none;">
+    <div class="card-label">Cumpleanos del proximo mes</div>
+    <div class="card-value" style="color: var(--accent);">{{ bday_next.count }}</div>
+    <div style="font-size: 12px; color: var(--text-muted);">
+      {% if bday_next.days %}Dias: {{ bday_next.days|join:", " }}{% else %}Sin cumpleanos el mes que viene{% endif %}
+    </div>
+  </a>
+  <div class="card">
+    <div class="card-label">Filtro activo</div>
+    <div class="card-value" style="font-size: 18px;">
+      {% if bmonth == 'this' %}Cumpleanos de este mes{% elif bmonth == 'next' %}Cumpleanos del proximo mes{% else %}Todos{% endif %}
+    </div>
+    {% if can_export_csv %}
+    <a href="?export=csv{% if bmonth %}&bmonth={{ bmonth }}{% endif %}" class="btn btn-sm btn-outline">Exportar CSV</a>
+    {% endif %}
+  </div>
+</div>
+
 <div class="card" style="margin-bottom: 24px; padding: 20px;">
   <form method="get" style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
     <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Buscar por email o nombre..." style="flex-grow: 1; min-width: 200px;">
@@ -23,10 +50,69 @@
       <option value="blocked" {% if request.GET.status == 'blocked' %}selected{% endif %}>Bloqueado</option>
     </select>
 
+    <select name="bmonth">
+      <option value="">Cumpleanos: todos</option>
+      <option value="this" {% if bmonth == 'this' %}selected{% endif %}>Este mes</option>
+      <option value="next" {% if bmonth == 'next' %}selected{% endif %}>Proximo mes</option>
+    </select>
+
     <button type="submit" class="btn">Filtrar</button>
     <a href="{% url 'adminpanel:users' %}" class="btn btn-outline">Limpiar</a>
+    {% if can_export_csv %}
+    <a href="?export=csv{% if bmonth %}&bmonth={{ bmonth }}{% endif %}" class="btn btn-outline">Exportar CSV</a>
+    {% endif %}
   </form>
 </div>
+
+<!-- A3: solicitudes de cambio de nivel/categoria -->
+{% if change_requests %}
+<div class="section-header" style="margin-bottom: 12px;">
+  <h2 class="section-title">Solicitudes de cambio de nivel/categoria</h2>
+</div>
+<div class="table-container" style="margin-bottom: 24px;">
+  <table>
+    <thead>
+      <tr>
+        <th>Usuario</th>
+        <th>Cambio solicitado</th>
+        <th>Razon</th>
+        <th>Fecha</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for cr in change_requests %}
+      <tr>
+        <td style="font-weight: 700;">{{ cr.user.email }}</td>
+        <td>
+          {% if cr.requested_skill_level %}Nivel: {{ cr.requested_skill_level.name }}{% endif %}
+          {% if cr.requested_skill_level and cr.requested_category %} / {% endif %}
+          {% if cr.requested_category %}Categoria: {{ cr.requested_category.name }}{% endif %}
+        </td>
+        <td style="max-width: 320px;">{{ cr.reason }}</td>
+        <td style="color: var(--text-muted); font-size: 12px;">{{ cr.created_at|date:"Y-m-d H:i" }}</td>
+        <td>
+          <div style="display: flex; gap: 6px;">
+            <form method="post" style="margin: 0;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="approve_change_request">
+              <input type="hidden" name="change_request_id" value="{{ cr.id }}">
+              <button type="submit" class="btn btn-sm">Aprobar</button>
+            </form>
+            <form method="post" style="margin: 0;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="reject_change_request">
+              <input type="hidden" name="change_request_id" value="{{ cr.id }}">
+              <button type="submit" class="btn btn-sm btn-outline">Rechazar</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
 
 <div class="table-container">
   <table>
@@ -35,6 +121,7 @@
         <th>Usuario</th>
         <th>Nombre</th>
         <th>Nivel</th>
+        <th>Categoria</th>
         <th>Nacimiento</th>
         <th>Rol Actual</th>
         <th>Estado</th>
@@ -48,7 +135,34 @@
       <tr>
         <td style="font-weight: 700;">{{ u.email }}</td>
         <td>{{ u.full_name|default:u.first_name|default:"--" }}</td>
-        <td>{{ u.skill_level.name|default:"--" }}</td>
+        <td>
+          <form method="post" style="display: flex; gap: 6px; margin: 0;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="change_skill">
+            <input type="hidden" name="user_id" value="{{ u.id }}">
+            <select name="skill_level_id" style="padding: 4px 8px; font-size: 12px;">
+              <option value="">--</option>
+              {% for level in skill_levels %}
+              <option value="{{ level.id }}" {% if u.skill_level_id == level.id %}selected{% endif %}>{{ level.name }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline">OK</button>
+          </form>
+        </td>
+        <td>
+          <form method="post" style="display: flex; gap: 6px; margin: 0;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="change_category">
+            <input type="hidden" name="user_id" value="{{ u.id }}">
+            <select name="category_id" style="padding: 4px 8px; font-size: 12px;">
+              <option value="">--</option>
+              {% for cat in categories %}
+              <option value="{{ cat.id }}" {% if u.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline">OK</button>
+          </form>
+        </td>
         <td>{{ u.birth_date|date:"Y-m-d"|default:"--" }}</td>
         <td><span class="badge badge-active">{{ u.get_role_display }}</span></td>
         <td><span class="badge badge-{{ u.status }}">{{ u.get_status_display }}</span></td>
@@ -83,7 +197,7 @@
         </td>
       </tr>
       {% empty %}
-      <tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Sin usuarios encontrados.</td></tr>
+      <tr><td colspan="10" style="text-align: center; color: var(--text-muted);">Sin usuarios encontrados.</td></tr>
       {% endfor %}
     </tbody>
   </table>

@@ -14,8 +14,17 @@ class SkillLevelAdmin(admin.ModelAdmin):
 @admin.register(User)
 class UserAdmin(DjangoUserAdmin):
     ordering = ("email",)
-    list_display = ("email", "full_name", "birth_date", "skill_level", "role", "status", "is_staff")
-    list_filter = ("role", "status", "skill_level", "is_staff", "is_active")
+    list_display = (
+        "email",
+        "full_name",
+        "birth_date",
+        "skill_level",
+        "category",
+        "role",
+        "status",
+        "is_staff",
+    )
+    list_filter = ("role", "status", "skill_level", "category", "is_staff", "is_active")
     search_fields = ("email", "full_name", "first_name", "last_name", "phone")
     readonly_fields = ("last_login", "date_joined", "email_verified")
     fieldsets = (
@@ -29,6 +38,7 @@ class UserAdmin(DjangoUserAdmin):
                     "full_name",
                     "birth_date",
                     "skill_level",
+                    "category",
                     "phone",
                     "avatar",
                     "language_code",

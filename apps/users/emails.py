@@ -129,9 +129,11 @@ def _reset_url(token: str) -> str:
     return f"{settings.SITE_BASE_URL}{path}?token={token}"
 
 
-# Footer disclaimer under every transactional email. A default keeps the auth
-# mails worded exactly as they always have while notification mails get wording
-# that fits them -- they are not about creating an account.
+# Footer disclaimer under every transactional email. These strings are the
+# SEED values (manage.py seed_email_templates): once seeded, the
+# EmailTemplate rows -- shell_footer_note for notification mails,
+# shell_footer_note_auth for the account mails -- are the source of truth and
+# keep the two flavors worded exactly as they always have.
 DEFAULT_FOOTER_NOTE = (
     "Est\u00e1s recibiendo este correo porque se cre\u00f3 una cuenta o se solicit\u00f3 un cambio "
     "con tu direcci\u00f3n en Andes P\u00e1del."
@@ -142,7 +144,22 @@ NOTIFICATION_FOOTER_NOTE = (
 )
 
 
-def _layout(body: str, title: str, note: str = DEFAULT_FOOTER_NOTE) -> str:
+def _shell_text(key: str, lang: str) -> str:
+    """Admin-edited brand text (F5): the EmailTemplate row is the source of truth.
+
+    A missing, unreadable or broken row raises ``EmailTemplateError`` (logged
+    there) instead of quietly sending built-in text — the code defaults above
+    are the seed only. Only ``body_text`` is used for these keys.
+    """
+    from apps.notifications.models import EmailTemplate
+
+    return EmailTemplate.load(key, lang).body_text.strip()
+
+
+def _layout(body: str, title: str, note_key: str, lang: str = "es") -> str:
+    tagline = _shell_text("shell_tagline", lang)
+    club_name = _shell_text("shell_club_name", lang)
+    note = _shell_text(note_key, lang)
     return f"""\
 <!DOCTYPE html>
 <html lang="es">
@@ -163,7 +180,7 @@ def _layout(body: str, title: str, note: str = DEFAULT_FOOTER_NOTE) -> str:
               <img src="cid:{LOGO_CID}" alt="Andes Pádel" width="96" height="96"
                    style="display:block;width:96px;height:96px;object-fit:contain;">
               <div style="margin-top:6px;font-size:13px;color:#B7C5CE;letter-spacing:0.4px;">
-                Club de pádel · {CLUB_CITY} · {club_hours_text()}
+                {html_escape(tagline)}
               </div>
             </td>
           </tr>
@@ -179,7 +196,7 @@ def _layout(body: str, title: str, note: str = DEFAULT_FOOTER_NOTE) -> str:
           <tr>
             <td style="padding:24px 32px 28px;border-top:1px solid {OUTLINE};background:{BG};">
               <div style="font-size:12px;color:{MUTED};line-height:1.75;">
-                <strong style="color:{BRAND};">Andes Pádel Club</strong><br>
+                <strong style="color:{BRAND};">{html_escape(club_name)}</strong><br>
                 {CLUB_ADDRESS}<br>
                 {CLUB_CITY} · {club_hours_text()}<br>
                 WhatsApp
@@ -193,7 +210,7 @@ def _layout(body: str, title: str, note: str = DEFAULT_FOOTER_NOTE) -> str:
                 <a href="{CLUB_SITE}" style="color:{BRAND_LIGHT};text-decoration:underline;">{CLUB_SITE_LABEL}</a>
               </div>
               <div style="margin-top:14px;font-size:12px;color:{MUTED};line-height:1.7;">
-                {note}<br>
+                {html_escape(note)}<br>
                 <a href="{CLUB_PRIVACY}" style="color:{BRAND_LIGHT};text-decoration:underline;">Política de privacidad</a>
                 &nbsp;·&nbsp;
                 <a href="{CLUB_PRIVACY}" style="color:{BRAND_LIGHT};text-decoration:underline;">Términos del servicio</a>
@@ -249,7 +266,9 @@ def _steps(items: list[str]) -> str:
     return f'<ol style="margin:0 0 18px;padding-left:20px;">{rows}</ol>'
 
 
-def notification_email_html(title: str, body: str, clauses=None) -> str:
+def notification_email_html(
+    title: str, body: str, clauses=None, custom_html: str | None = None, lang: str = "es"
+) -> str:
     """Branded HTML body for a transactional notification.
 
     ``title``/``body`` are arbitrary localized strings produced by
@@ -259,6 +278,10 @@ def notification_email_html(title: str, body: str, clauses=None) -> str:
     ``clauses`` is an optional ``(heading, [line, ...])`` tuple with the
     club's cancellation terms, already localized by the caller; it renders as
     a bordered block under the body (booking confirmations carry it).
+
+    ``custom_html`` (F5/F6) is an admin-edited body block that replaces the
+    default title/body block; it is inserted as-is inside the branded shell.
+    ``lang`` picks the admin-edited shell texts (club name, greeting, footer).
     """
     safe_title = html_escape((title or "").strip()) or "Notificaci\u00f3n"
     safe_body = html_escape((body or "").strip())
@@ -277,7 +300,10 @@ def notification_email_html(title: str, body: str, clauses=None) -> str:
         </div>
         <ul style="margin:0;padding-left:18px;">{items}</ul>
       </div>"""
-    content = f"""
+    if custom_html and custom_html.strip():
+        content = f"{custom_html.strip()}{clause_block}"
+    else:
+        content = f"""
       <div style="font-size:13px;color:{MUTED};letter-spacing:0.5px;text-transform:uppercase;font-weight:700;">
         Notificaci\u00f3n
       </div>
@@ -291,7 +317,7 @@ def notification_email_html(title: str, body: str, clauses=None) -> str:
         Consulta tus reservas y todos tus avisos en la app de <strong>Andes P\u00e1del</strong>.
       </p>
     """
-    return _layout(content, safe_title, note=NOTIFICATION_FOOTER_NOTE)
+    return _layout(content, safe_title, "shell_footer_note", lang=lang)
 
 
 def verification_email_html(user, code: str, token: str) -> tuple[str, str]:
@@ -355,7 +381,9 @@ def verification_email_html(user, code: str, token: str) -> tuple[str, str]:
         WhatsApp {CLUB_WHATSAPP} · {CLUB_EMAIL} · {CLUB_INSTAGRAM}
       </div>
     """
-    return "Verifica tu cuenta · Andes Pádel", _layout(body, "Verifica tu cuenta · Andes Pádel")
+    return "Verifica tu cuenta · Andes Pádel", _layout(
+        body, "Verifica tu cuenta · Andes Pádel", "shell_footer_note_auth"
+    )
 
 
 def password_reset_email_html(user, code: str, token: str) -> tuple[str, str]:
@@ -395,7 +423,7 @@ def password_reset_email_html(user, code: str, token: str) -> tuple[str, str]:
       </div>
     """
     return "Restablece tu contraseña · Andes Pádel", _layout(
-        body, "Restablece tu contraseña · Andes Pádel"
+        body, "Restablece tu contraseña · Andes Pádel", "shell_footer_note_auth"
     )
 
 

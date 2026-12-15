@@ -4,7 +4,7 @@ from datetime import timedelta
 from celery import shared_task
 from django.utils import timezone
 
-from apps.events.models import Tournament, TournamentRegistration
+from apps.events.models import NewsPost, Tournament, TournamentRegistration
 from apps.notifications.services import NotificationService
 
 logger = logging.getLogger(__name__)
@@ -41,4 +41,29 @@ def tournament_reminder_task(self):
                     reg.user_id,
                     tournament.id,
                 )
+    return sent
+
+
+@shared_task(bind=True, max_retries=3, default_retry_delay=5)
+def publish_due_news(self):
+    """Aviso de noticias programadas cuya hora de publicacion llego (B11).
+
+    La visibilidad es automatica (`published_at <= now`); esta tarea solo
+    envia el aviso a los usuarios una vez por noticia. Necesita una entrada en
+    `CELERY_BEAT_SCHEDULE`.
+    """
+    from apps.events.services import NewsService
+
+    due = NewsPost.objects.filter(
+        status=NewsPost.Status.PUBLISHED,
+        published_at__lte=timezone.now(),
+        announced_at__isnull=True,
+    )
+    sent = 0
+    for news in due:
+        try:
+            NewsService.announce(news)
+            sent += 1
+        except Exception:
+            logger.exception("Failed to announce news %s", news.id)
     return sent

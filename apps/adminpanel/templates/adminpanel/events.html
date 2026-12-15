@@ -9,16 +9,19 @@
   <button onclick="document.getElementById('modal-event').style.display='flex'" class="btn">+ Nuevo Evento</button>
 </div>
 
-<div id="modal-event" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center;">
-  <div class="card" style="width: 440px; padding: 32px; gap: 20px;">
+<div id="modal-event" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; overflow-y: auto;">
+  <div class="card" style="width: 460px; padding: 32px; gap: 20px;">
     <div style="font-size: 20px; font-weight: 800; text-transform: uppercase;">Crear Evento</div>
     <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
       <input type="hidden" name="action" value="create_event">
       <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TITULO</label>
-        <input type="text" name="title" placeholder="Ej. Clinica de verano" required>
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">CATEGORIA</label>
+        <div class="emoji-field" style="display: flex; gap: 6px; align-items: flex-start;">
+          <input type="text" name="title" placeholder="Ej. Clinica de verano" required style="flex: 1;">
+          <button type="button" class="btn btn-sm btn-outline" onclick="toggleEmoji(this)" title="Emojis">😊</button>
+        </div>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TIPO DE EVENTO</label>
         <select name="category">
           <option value="quedada">Quedada</option>
           <option value="torneo">Torneo</option>
@@ -27,7 +30,10 @@
           <option value="noticia">Noticia</option>
         </select>
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">DESCRIPCION</label>
-        <textarea name="description" rows="3" placeholder="Descripcion del evento..."></textarea>
+        <div class="emoji-field" style="display: flex; gap: 6px; align-items: flex-start;">
+          <textarea name="description" rows="3" placeholder="Descripcion del evento..." style="flex: 1;"></textarea>
+          <button type="button" class="btn btn-sm btn-outline" onclick="toggleEmoji(this)" title="Emojis">😊</button>
+        </div>
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">LUGAR</label>
         <input type="text" name="location" placeholder="Ej. Cancha Ambacar">
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">INICIO</label>
@@ -36,11 +42,28 @@
         <input type="datetime-local" name="end_at" required>
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">CUPO (0 = SIN LIMITE)</label>
         <input type="number" name="capacity" min="0" value="0">
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">CATEGORIAS ACEPTADAS (TORNEOS Y LIGAS — dejar vacio = cualquiera)</label>
+        <select name="category_ids" multiple size="4" style="padding: 8px;">
+          {% for c in categories %}
+          <option value="{{ c.id }}" {% if not c.is_active %}disabled{% endif %}>{{ c.name }}{% if not c.is_active %} (inactiva){% endif %}</option>
+          {% endfor %}
+        </select>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">NIVEL MINIMO REQUERIDO (vacio = cualquier nivel)</label>
+        <select name="required_skill_level_id">
+          <option value="">Cualquier nivel</option>
+          {% for level in skill_levels %}
+          <option value="{{ level.id }}">{{ level.name }}</option>
+          {% endfor %}
+        </select>
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">IMAGEN DEL EVENTO</label>
         <input type="file" name="image" accept="image/*">
         <div style="display: flex; align-items: center; gap: 10px; margin-top: 8px;">
           <input type="checkbox" name="allow_registration" id="allow-reg" checked style="width: 18px; height: 18px;">
           <label for="allow-reg" style="font-size: 14px; font-weight: 600;">Aceptar inscripciones (Me apunto)</label>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <input type="checkbox" name="in_slider" id="event-in-slider" checked style="width: 18px; height: 18px;">
+          <label for="event-in-slider" style="font-size: 14px; font-weight: 600;">Mostrar en el slider del home</label>
         </div>
       </div>
       <div style="display: flex; justify-content: flex-end; gap: 12px;">
@@ -51,8 +74,8 @@
   </div>
 </div>
 
-<div id="modal-edit-event" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center;">
-  <div class="card" style="width: 440px; padding: 32px; gap: 20px;">
+<div id="modal-edit-event" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; overflow-y: auto;">
+  <div class="card" style="width: 460px; padding: 32px; gap: 20px;">
     <div style="font-size: 20px; font-weight: 800; text-transform: uppercase;">Editar Evento</div>
     <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
@@ -60,8 +83,11 @@
       <input type="hidden" name="event_id" id="edit-event-id">
       <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TITULO</label>
-        <input type="text" name="title" id="edit-event-title" required>
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">CATEGORIA</label>
+        <div class="emoji-field" style="display: flex; gap: 6px; align-items: flex-start;">
+          <input type="text" name="title" id="edit-event-title" required style="flex: 1;">
+          <button type="button" class="btn btn-sm btn-outline" onclick="toggleEmoji(this)" title="Emojis">😊</button>
+        </div>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TIPO DE EVENTO</label>
         <select name="category" id="edit-event-category">
           <option value="quedada">Quedada</option>
           <option value="torneo">Torneo</option>
@@ -70,7 +96,10 @@
           <option value="noticia">Noticia</option>
         </select>
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">DESCRIPCION</label>
-        <textarea name="description" id="edit-event-description" rows="3"></textarea>
+        <div class="emoji-field" style="display: flex; gap: 6px; align-items: flex-start;">
+          <textarea name="description" id="edit-event-description" rows="3" style="flex: 1;"></textarea>
+          <button type="button" class="btn btn-sm btn-outline" onclick="toggleEmoji(this)" title="Emojis">😊</button>
+        </div>
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">LUGAR</label>
         <input type="text" name="location" id="edit-event-location">
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">INICIO</label>
@@ -79,11 +108,28 @@
         <input type="datetime-local" name="end_at" id="edit-event-end" required>
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">CUPO (0 = SIN LIMITE)</label>
         <input type="number" name="capacity" id="edit-event-capacity" min="0" value="0">
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">CATEGORIAS ACEPTADAS (TORNEOS Y LIGAS — vacio = cualquiera)</label>
+        <select name="category_ids" id="edit-event-categories" multiple size="4" style="padding: 8px;">
+          {% for c in categories %}
+          <option value="{{ c.id }}" {% if not c.is_active %}disabled{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">NIVEL MINIMO REQUERIDO (vacio = cualquier nivel)</label>
+        <select name="required_skill_level_id" id="edit-event-level">
+          <option value="">Cualquier nivel</option>
+          {% for level in skill_levels %}
+          <option value="{{ level.id }}">{{ level.name }}</option>
+          {% endfor %}
+        </select>
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">IMAGEN DEL EVENTO (dejar vacio para mantener actual)</label>
         <input type="file" name="image" accept="image/*">
         <div style="display: flex; align-items: center; gap: 10px; margin-top: 8px;">
           <input type="checkbox" name="allow_registration" id="edit-allow-reg" style="width: 18px; height: 18px;">
           <label for="edit-allow-reg" style="font-size: 14px; font-weight: 600;">Aceptar inscripciones (Me apunto)</label>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <input type="checkbox" name="in_slider" id="edit-event-in-slider" style="width: 18px; height: 18px;">
+          <label for="edit-event-in-slider" style="font-size: 14px; font-weight: 600;">Mostrar en el slider del home</label>
         </div>
       </div>
       <div style="display: flex; justify-content: flex-end; gap: 12px;">
@@ -99,9 +145,9 @@
     <thead>
       <tr>
         <th>Evento</th>
-        <th>Categoria</th>
+        <th>Tipo</th>
         <th>Lugar</th>
-        <th>Inicio</th>
+        <th>Fecha y hora</th>
         <th>Inscritos</th>
         <th>Estado</th>
         <th>Acciones</th>
@@ -110,22 +156,36 @@
     <tbody>
       {% for e in events %}
       <tr>
-        <td style="font-weight: 800; font-size: 16px;">{{ e.title_localized }}</td>
-        <td><span class="badge badge-active">{{ e.get_category_display }}</span></td>
+        <td style="font-weight: 700;">{{ e.title_localized }}</td>
+        <td>{{ e.get_event_type_display }}</td>
         <td>{{ e.location|default:"--" }}</td>
-        <td style="color: var(--text-muted); font-size: 12px;">{{ e.start_at|date:"Y-m-d H:i" }}</td>
+        <td style="color: var(--text-muted); font-size: 12px;">
+          {{ e.start_at|date:"Y-m-d H:i"|default:"--" }}{% if e.end_at %} - {{ e.end_at|date:"H:i" }}{% endif %}
+        </td>
         <td>
-          {{ e.attendee_count }}{% if e.capacity %} / {{ e.capacity }}{% endif %}
+          {{ e.attendee_count }}{% if e.capacity %} / {{ e.capacity }}{% else %} (sin limite){% endif %}
+          {% if e.sold_out %}
+            <span class="badge badge-blocked">AGOTADO</span>
+            {% if e.sold_out_since %}<div style="font-size: 11px; color: var(--text-muted);">desde {{ e.sold_out_since|date:"Y-m-d H:i" }}</div>{% endif %}
+          {% elif e.capacity %}
+            <div style="font-size: 11px; color: var(--text-muted);">quedan {{ e.spots_left }}</div>
+          {% endif %}
           {% if not e.allow_registration %}<span class="badge">Cerrado</span>{% endif %}
         </td>
-        <td><span class="badge badge-{{ e.status }}">{{ e.get_status_display }}</span></td>
+        <td><span class="badge {% if e.status == 'published' %}badge-active{% elif e.status == 'draft' %}badge-pending{% else %}badge-cancelled{% endif %}">{{ e.get_status_display }}</span></td>
         <td style="white-space: nowrap;">
-          <button type="button" class="btn btn-sm btn-outline" onclick="openEditEvent({{ e.id }}, '{{ e.title|escapejs }}', '{{ e.description_es|escapejs }}', '{{ e.location|escapejs }}', '{{ e.start_at|date:"Y-m-d\\TH:i" }}', '{{ e.end_at|date:"Y-m-d\\TH:i" }}', '{{ e.category }}', {{ e.capacity }}, {% if e.allow_registration %}true{% else %}false{% endif %})">Editar</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="openEditEvent({{ e.id }}, '{{ e.title|escapejs }}', '{{ e.description_es|escapejs }}', '{{ e.location|escapejs }}', '{{ e.start_at|date:"Y-m-d\\TH:i" }}', '{{ e.end_at|date:"Y-m-d\\TH:i" }}', '{{ e.event_type }}', {{ e.capacity }}, {% if e.allow_registration %}true{% else %}false{% endif %}, {% if e.in_slider %}true{% else %}false{% endif %}, '{{ e.required_skill_level_id|default:"" }}', [{% for c in e.categories.all %}{{ c.id }},{% endfor %}])">Editar</button>
           <form method="post" style="display: inline;">
             {% csrf_token %}
             <input type="hidden" name="action" value="toggle_event">
             <input type="hidden" name="event_id" value="{{ e.id }}">
             <button type="submit" class="btn btn-sm btn-outline">{% if e.status == 'published' %}Despublicar{% else %}Publicar{% endif %}</button>
+          </form>
+          <form method="post" style="display: inline;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="toggle_slider_event">
+            <input type="hidden" name="event_id" value="{{ e.id }}">
+            <button type="submit" class="btn btn-sm btn-outline">{% if e.in_slider %}Quitar del slider{% else %}Poner en slider{% endif %}</button>
           </form>
           <form method="post" style="display: inline;" onsubmit="return confirm('Eliminar evento {{ e.title }}?');">
             {% csrf_token %}
@@ -136,20 +196,20 @@
         </td>
       </tr>
       {% empty %}
-      <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Sin eventos registrados.</td></tr>
+      <tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Sin eventos creados.</td></tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 
-<!-- CATEGORIAS DE TORNEO -->
+<!-- CATEGORIAS (CATALOGO COMPARTIDO: TORNEOS Y LIGAS) -->
 <div class="section-header">
-  <div class="section-title">Categorias de Torneo</div>
-  <button onclick="document.getElementById('modal-category').style.display='flex'" class="btn">+ Nueva Categoria</button>
+  <div class="section-title">Categorias de Padel (Torneos y Ligas)</div>
+  <button onclick="document.getElementById('modal-category').style.display='flex'" class="btn btn-outline">+ Nueva Categoria</button>
 </div>
 
 <div id="modal-category" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center;">
-  <div class="card" style="width: 440px; padding: 32px; gap: 20px;">
+  <div class="card" style="width: 400px; padding: 32px; gap: 20px;">
     <div style="font-size: 20px; font-weight: 800; text-transform: uppercase;">Crear Categoria</div>
     <form method="post">
       {% csrf_token %}
@@ -157,7 +217,7 @@
       <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">NOMBRE</label>
         <input type="text" name="name" placeholder="Ej. Primera A" required>
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">ORDEN DE MOSTRADO</label>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">ORDEN</label>
         <input type="number" name="order" value="0" min="0">
       </div>
       <div style="display: flex; justify-content: flex-end; gap: 12px;">
@@ -169,7 +229,7 @@
 </div>
 
 <div id="modal-edit-category" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center;">
-  <div class="card" style="width: 440px; padding: 32px; gap: 20px;">
+  <div class="card" style="width: 400px; padding: 32px; gap: 20px;">
     <div style="font-size: 20px; font-weight: 800; text-transform: uppercase;">Editar Categoria</div>
     <form method="post">
       {% csrf_token %}
@@ -178,11 +238,11 @@
       <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">NOMBRE</label>
         <input type="text" name="name" id="edit-category-name" required>
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">ORDEN DE MOSTRADO</label>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">ORDEN</label>
         <input type="number" name="order" id="edit-category-order" min="0">
-        <div style="display: flex; align-items: center; gap: 10px; margin-top: 8px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
           <input type="checkbox" name="is_active" id="edit-category-active" style="width: 18px; height: 18px;">
-          <label for="edit-category-active" style="font-size: 14px; font-weight: 600;">Visible en la app</label>
+          <label for="edit-category-active" style="font-size: 14px; font-weight: 600;">Activa</label>
         </div>
       </div>
       <div style="display: flex; justify-content: flex-end; gap: 12px;">
@@ -209,7 +269,7 @@
         <td style="font-weight: 700;">{{ c.name }}</td>
         <td>{{ c.order }}</td>
         <td><span class="badge {% if c.is_active %}badge-active{% endif %}">{% if c.is_active %}Activa{% else %}Inactiva{% endif %}</span></td>
-        <td style="white-space: nowrap;">
+        <td>
           <button type="button" class="btn btn-sm btn-outline" onclick="openEditCategory({{ c.id }}, '{{ c.name|escapejs }}', {{ c.order }}, {% if c.is_active %}true{% else %}false{% endif %})">Editar</button>
           <form method="post" style="display: inline;">
             {% csrf_token %}
@@ -220,7 +280,7 @@
         </td>
       </tr>
       {% empty %}
-      <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Sin categorias creadas. Mientras no haya ninguna activa, la inscripcion a torneos no pide categoria.</td></tr>
+      <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Sin categorias creadas.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -232,50 +292,98 @@
   <button onclick="document.getElementById('modal-tournament').style.display='flex'" class="btn">+ Nuevo Torneo</button>
 </div>
 
-<div id="modal-tournament" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center;">
-  <div class="card" style="width: 440px; padding: 32px; gap: 20px;">
-    <div style="font-size: 20px; font-weight: 800; text-transform: uppercase;">Crear Nuevo Torneo</div>
-    <form method="post">
+<div id="modal-tournament" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; overflow-y: auto;">
+  <div class="card" style="width: 460px; padding: 32px; gap: 20px;">
+    <div style="font-size: 20px; font-weight: 800; text-transform: uppercase;">Crear Torneo</div>
+    <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
       <input type="hidden" name="action" value="create_tournament">
       <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">NOMBRE DEL TORNEO</label>
-        <input type="text" name="title" placeholder="Ej. Torneo Apertura 2026" required>
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">MAXIMO PAREJAS</label>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">NOMBRE</label>
+        <div class="emoji-field" style="display: flex; gap: 6px; align-items: flex-start;">
+          <input type="text" name="title" placeholder="Ej. Torneo Apertura 2026" required style="flex: 1;">
+          <button type="button" class="btn btn-sm btn-outline" onclick="toggleEmoji(this)" title="Emojis">😊</button>
+        </div>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">MAXIMO DE EQUIPOS</label>
         <input type="number" name="max_teams" value="16" required>
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">PRECIO INSCRIPCION ($)</label>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">PRECIO TOTAL DEL TORNEO</label>
         <input type="number" step="0.01" name="entry_fee" value="40.00" required>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">PRECIO DE INSCRIPCION POR PERSONA (visible en la app)</label>
+        <input type="number" step="0.01" name="price_per_person" value="0.00">
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">FECHA INICIO</label>
         <input type="date" name="start_date" required>
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">FECHA FIN</label>
         <input type="date" name="end_date" required>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">CATEGORIAS DEL TORNEO (SIEMPRE SELECCIONA AL MENOS UNA)</label>
+        <select name="category_ids" multiple size="4" style="padding: 8px;">
+          {% for c in categories %}
+          <option value="{{ c.id }}" {% if not c.is_active %}disabled{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">NIVEL MINIMO REQUERIDO (vacio = cualquier nivel)</label>
+        <select name="required_skill_level_id">
+          <option value="">Cualquier nivel</option>
+          {% for level in skill_levels %}
+          <option value="{{ level.id }}">{{ level.name }}</option>
+          {% endfor %}
+        </select>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">IMAGEN DEL TORNEO</label>
+        <input type="file" name="image" accept="image/*">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <input type="checkbox" name="in_slider" id="tournament-in-slider" checked style="width: 18px; height: 18px;">
+          <label for="tournament-in-slider" style="font-size: 14px; font-weight: 600;">Mostrar en el slider del home</label>
+        </div>
       </div>
       <div style="display: flex; justify-content: flex-end; gap: 12px;">
         <button type="button" onclick="document.getElementById('modal-tournament').style.display='none'" class="btn btn-outline">Cancelar</button>
-        <button type="submit" class="btn">Publicar Torneo</button>
+        <button type="submit" class="btn">Crear Torneo</button>
       </div>
     </form>
   </div>
 </div>
 
-<div id="modal-edit-tournament" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center;">
-  <div class="card" style="width: 440px; padding: 32px; gap: 20px;">
+<div id="modal-edit-tournament" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; overflow-y: auto;">
+  <div class="card" style="width: 460px; padding: 32px; gap: 20px;">
     <div style="font-size: 20px; font-weight: 800; text-transform: uppercase;">Editar Torneo</div>
-    <form method="post">
+    <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
       <input type="hidden" name="action" value="edit_tournament">
       <input type="hidden" name="tournament_id" id="edit-tournament-id">
       <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">NOMBRE</label>
-        <input type="text" name="title" id="edit-tournament-title" required>
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">MAXIMO PAREJAS</label>
+        <div class="emoji-field" style="display: flex; gap: 6px; align-items: flex-start;">
+          <input type="text" name="title" id="edit-tournament-title" required style="flex: 1;">
+          <button type="button" class="btn btn-sm btn-outline" onclick="toggleEmoji(this)" title="Emojis">😊</button>
+        </div>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">MAXIMO DE EQUIPOS</label>
         <input type="number" name="max_teams" id="edit-tournament-capacity" required>
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">PRECIO INSCRIPCION ($)</label>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">PRECIO TOTAL DEL TORNEO</label>
         <input type="number" step="0.01" name="entry_fee" id="edit-tournament-price" required>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">PRECIO DE INSCRIPCION POR PERSONA</label>
+        <input type="number" step="0.01" name="price_per_person" id="edit-tournament-price-pp" value="0.00">
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">FECHA INICIO</label>
         <input type="date" name="start_date" id="edit-tournament-start" required>
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">FECHA FIN</label>
         <input type="date" name="end_date" id="edit-tournament-end" required>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">CATEGORIAS DEL TORNEO</label>
+        <select name="category_ids" id="edit-tournament-categories" multiple size="4" style="padding: 8px;">
+          {% for c in categories %}
+          <option value="{{ c.id }}" {% if not c.is_active %}disabled{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">NIVEL MINIMO REQUERIDO (vacio = cualquier nivel)</label>
+        <select name="required_skill_level_id" id="edit-tournament-level">
+          <option value="">Cualquier nivel</option>
+          {% for level in skill_levels %}
+          <option value="{{ level.id }}">{{ level.name }}</option>
+          {% endfor %}
+        </select>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">IMAGEN DEL TORNEO (dejar vacio para mantener actual)</label>
+        <input type="file" name="image" accept="image/*">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <input type="checkbox" name="in_slider" id="edit-tournament-in-slider" style="width: 18px; height: 18px;">
+          <label for="edit-tournament-in-slider" style="font-size: 14px; font-weight: 600;">Mostrar en el slider del home</label>
+        </div>
       </div>
       <div style="display: flex; justify-content: flex-end; gap: 12px;">
         <button type="button" onclick="document.getElementById('modal-edit-tournament').style.display='none'" class="btn btn-outline">Cancelar</button>
@@ -290,9 +398,9 @@
     <thead>
       <tr>
         <th>Torneo</th>
-        <th>Cupo Max</th>
-        <th>Inscripcion</th>
         <th>Fechas</th>
+        <th>Cupos</th>
+        <th>Inscripcion/persona</th>
         <th>Estado</th>
         <th>Acciones</th>
       </tr>
@@ -300,18 +408,32 @@
     <tbody>
       {% for t in tournaments %}
       <tr>
-        <td style="font-weight: 800; font-size: 16px;">{{ t.name_localized }}</td>
-        <td>{{ t.capacity }} Parejas</td>
-        <td style="font-weight: 900; color: var(--accent);">${{ t.price }}</td>
-        <td style="color: var(--text-muted); font-size: 12px;">{{ t.start_date }} al {{ t.end_date }}</td>
-        <td><span class="badge badge-{{ t.status }}">{{ t.get_status_display }}</span></td>
+        <td style="font-weight: 700;">{{ t.name_localized }}</td>
+        <td style="color: var(--text-muted); font-size: 12px;">{{ t.start_date|date:"Y-m-d" }} - {{ t.end_date|date:"Y-m-d" }}</td>
+        <td>
+          {{ t.used_slots }} / {{ t.capacity }}
+          {% if t.sold_out %}
+            <span class="badge badge-blocked">AGOTADO</span>
+            {% if t.sold_out_since %}<div style="font-size: 11px; color: var(--text-muted);">desde {{ t.sold_out_since|date:"Y-m-d H:i" }}</div>{% endif %}
+          {% else %}
+            <div style="font-size: 11px; color: var(--text-muted);">quedan {{ t.spots_left }}</div>
+          {% endif %}
+        </td>
+        <td>${{ t.price_per_person }}</td>
+        <td><span class="badge {% if t.status == 'open' %}badge-active{% elif t.status == 'finished' %}badge-confirmed{% else %}badge-pending{% endif %}">{{ t.get_status_display }}</span></td>
         <td style="white-space: nowrap;">
-          <button type="button" class="btn btn-sm btn-outline" onclick="openEditTournament({{ t.id }}, '{{ t.name|escapejs }}', '{{ t.capacity }}', '{{ t.price }}', '{{ t.start_date|date:"Y-m-d" }}', '{{ t.end_date|date:"Y-m-d" }}')">Editar</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="openEditTournament({{ t.id }}, '{{ t.name|escapejs }}', {{ t.capacity }}, '{{ t.price }}', '{{ t.price_per_person }}', '{{ t.start_date|date:"Y-m-d" }}', '{{ t.end_date|date:"Y-m-d" }}', {% if t.in_slider %}true{% else %}false{% endif %}, '{{ t.required_skill_level_id|default:"" }}', [{% for c in t.categories.all %}{{ c.id }},{% endfor %}])">Editar</button>
           <form method="post" style="display: inline;">
             {% csrf_token %}
             <input type="hidden" name="action" value="toggle_tournament">
             <input type="hidden" name="tournament_id" value="{{ t.id }}">
             <button type="submit" class="btn btn-sm btn-outline">{% if t.status == 'open' %}Cerrar Inscripciones{% else %}Abrir Inscripciones{% endif %}</button>
+          </form>
+          <form method="post" style="display: inline;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="toggle_slider_tournament">
+            <input type="hidden" name="tournament_id" value="{{ t.id }}">
+            <button type="submit" class="btn btn-sm btn-outline">{% if t.in_slider %}Quitar del slider{% else %}Poner en slider{% endif %}</button>
           </form>
           <form method="post" style="display: inline;" onsubmit="return confirm('Eliminar torneo {{ t.name }}?');">
             {% csrf_token %}
@@ -322,7 +444,7 @@
         </td>
       </tr>
       {% empty %}
-      <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Sin torneos registrados.</td></tr>
+      <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Sin torneos creados.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -334,38 +456,100 @@
   <button onclick="document.getElementById('modal-news').style.display='flex'" class="btn btn-outline">+ Nueva Noticia</button>
 </div>
 
-<div id="modal-news" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center;">
-  <div class="card" style="width: 440px; padding: 32px; gap: 20px;">
+<div id="modal-news" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; overflow-y: auto;">
+  <div class="card" style="width: 480px; padding: 32px; gap: 20px;">
     <div style="font-size: 20px; font-weight: 800; text-transform: uppercase;">Publicar Noticia</div>
-    <form method="post">
+    <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
       <input type="hidden" name="action" value="create_news">
       <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TITULO</label>
-        <input type="text" name="title" placeholder="Ej. Nuevas canchas techadas disponibles" required>
+        <div class="emoji-field" style="display: flex; gap: 6px; align-items: flex-start;">
+          <input type="text" name="title" placeholder="Ej. Nuevas canchas techadas disponibles" required style="flex: 1;">
+          <button type="button" class="btn btn-sm btn-outline" onclick="toggleEmoji(this)" title="Emojis">😊</button>
+        </div>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">RESUMEN</label>
+        <div class="emoji-field" style="display: flex; gap: 6px; align-items: flex-start;">
+          <textarea name="summary" rows="2" placeholder="Resumen corto para la tarjeta del slider..." required style="flex: 1;"></textarea>
+          <button type="button" class="btn btn-sm btn-outline" onclick="toggleEmoji(this)" title="Emojis">😊</button>
+        </div>
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">CONTENIDO</label>
-        <textarea name="content" rows="4" placeholder="Escribe el anuncio para los jugadores..." required></textarea>
+        <div class="emoji-field" style="display: flex; gap: 6px; align-items: flex-start;">
+          <textarea name="content" rows="4" placeholder="Escribe el anuncio para los jugadores..." required style="flex: 1;"></textarea>
+          <button type="button" class="btn btn-sm btn-outline" onclick="toggleEmoji(this)" title="Emojis">😊</button>
+        </div>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">IMAGEN (1200x630 px, JPG/PNG, max. 5 MB)</label>
+        <input type="file" name="image" accept="image/jpeg,image/png" required onchange="previewImage(this, 'news-image-preview')">
+        <img id="news-image-preview" alt="Vista previa" style="max-width: 100%; display: none; border-radius: 8px; border: 1px solid var(--border-color);">
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">ENLACE (OPCIONAL)</label>
+        <input type="url" name="link_url" placeholder="https://...">
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">ESTADO</label>
+        <select name="status" onchange="document.getElementById('news-publish-fields').style.display = this.value === 'published' ? 'flex' : 'none';">
+          <option value="draft">Borrador</option>
+          <option value="published" selected>Publicado</option>
+        </select>
+        <div id="news-publish-fields" style="display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <input type="checkbox" name="publish_now" id="news-publish-now" checked style="width: 18px; height: 18px;">
+            <label for="news-publish-now" style="font-size: 14px; font-weight: 600;">Publicar ahora (avisa a los usuarios)</label>
+          </div>
+          <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">O FECHA Y HORA DE PUBLICACION (desmarca "Publicar ahora" para programar)</label>
+          <input type="datetime-local" name="publish_at">
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <input type="checkbox" name="in_slider" id="news-in-slider" checked style="width: 18px; height: 18px;">
+          <label for="news-in-slider" style="font-size: 14px; font-weight: 600;">Mostrar en el slider del home</label>
+        </div>
       </div>
       <div style="display: flex; justify-content: flex-end; gap: 12px;">
         <button type="button" onclick="document.getElementById('modal-news').style.display='none'" class="btn btn-outline">Cancelar</button>
-        <button type="submit" class="btn">Publicar</button>
+        <button type="submit" class="btn">Guardar Noticia</button>
       </div>
     </form>
   </div>
 </div>
 
-<div id="modal-edit-news" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center;">
-  <div class="card" style="width: 440px; padding: 32px; gap: 20px;">
+<div id="modal-edit-news" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; overflow-y: auto;">
+  <div class="card" style="width: 480px; padding: 32px; gap: 20px;">
     <div style="font-size: 20px; font-weight: 800; text-transform: uppercase;">Editar Noticia</div>
-    <form method="post">
+    <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
       <input type="hidden" name="action" value="edit_news">
       <input type="hidden" name="news_id" id="edit-news-id">
       <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TITULO</label>
-        <input type="text" name="title" id="edit-news-title" required>
+        <div class="emoji-field" style="display: flex; gap: 6px; align-items: flex-start;">
+          <input type="text" name="title" id="edit-news-title" required style="flex: 1;">
+          <button type="button" class="btn btn-sm btn-outline" onclick="toggleEmoji(this)" title="Emojis">😊</button>
+        </div>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">RESUMEN</label>
+        <div class="emoji-field" style="display: flex; gap: 6px; align-items: flex-start;">
+          <textarea name="summary" id="edit-news-summary" rows="2" required style="flex: 1;"></textarea>
+          <button type="button" class="btn btn-sm btn-outline" onclick="toggleEmoji(this)" title="Emojis">😊</button>
+        </div>
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">CONTENIDO</label>
-        <textarea name="content" id="edit-news-content" rows="4" required></textarea>
+        <div class="emoji-field" style="display: flex; gap: 6px; align-items: flex-start;">
+          <textarea name="content" id="edit-news-content" rows="4" required style="flex: 1;"></textarea>
+          <button type="button" class="btn btn-sm btn-outline" onclick="toggleEmoji(this)" title="Emojis">😊</button>
+        </div>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">IMAGEN (1200x630 px, JPG/PNG, max. 5 MB — vacio = mantener actual)</label>
+        <input type="file" name="image" accept="image/jpeg,image/png" onchange="previewImage(this, 'edit-news-image-preview')">
+        <img id="edit-news-image-preview" alt="Vista previa" style="max-width: 100%; display: none; border-radius: 8px; border: 1px solid var(--border-color);">
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">ENLACE (OPCIONAL)</label>
+        <input type="url" name="link_url" id="edit-news-link">
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">ESTADO</label>
+        <select name="status" id="edit-news-status">
+          <option value="draft">Borrador</option>
+          <option value="published">Publicado</option>
+        </select>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <input type="checkbox" name="publish_now" id="edit-news-publish-now" style="width: 18px; height: 18px;">
+          <label for="edit-news-publish-now" style="font-size: 14px; font-weight: 600;">Publicar ahora (avisa a los usuarios)</label>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <input type="checkbox" name="in_slider" id="edit-news-in-slider" style="width: 18px; height: 18px;">
+          <label for="edit-news-in-slider" style="font-size: 14px; font-weight: 600;">Mostrar en el slider del home</label>
+        </div>
       </div>
       <div style="display: flex; justify-content: flex-end; gap: 12px;">
         <button type="button" onclick="document.getElementById('modal-edit-news').style.display='none'" class="btn btn-outline">Cancelar</button>
@@ -380,8 +564,9 @@
     <thead>
       <tr>
         <th>Titulo</th>
-        <th>Fecha Publicacion</th>
+        <th>Fecha y hora de publicacion</th>
         <th>Estado</th>
+        <th>Slider</th>
         <th>Acciones</th>
       </tr>
     </thead>
@@ -389,10 +574,17 @@
       {% for n in news %}
       <tr>
         <td style="font-weight: 700;">{{ n.title_localized }}</td>
-        <td style="color: var(--text-muted); font-size: 12px;">{{ n.published_at|date:"Y-m-d H:i" }}</td>
+        <td style="color: var(--text-muted); font-size: 12px;">{{ n.published_at|date:"Y-m-d H:i"|default:"--" }}</td>
         <td><span class="badge badge-{{ n.status }}">{{ n.get_status_display }}</span></td>
+        <td><span class="badge {% if n.in_slider %}badge-active{% endif %}">{% if n.in_slider %}Visible{% else %}Fuera{% endif %}</span></td>
         <td style="white-space: nowrap;">
-          <button type="button" class="btn btn-sm btn-outline" onclick="openEditNews({{ n.id }}, '{{ n.title|escapejs }}', '{{ n.body_es|escapejs }}')">Editar</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="openEditNews({{ n.id }}, '{{ n.title|escapejs }}', '{{ n.summary|escapejs }}', '{{ n.body|escapejs }}', '{{ n.link_url|escapejs }}', '{{ n.status }}', {% if n.in_slider %}true{% else %}false{% endif %})">Editar</button>
+          <form method="post" style="display: inline;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="toggle_slider_news">
+            <input type="hidden" name="news_id" value="{{ n.id }}">
+            <button type="submit" class="btn btn-sm btn-outline">{% if n.in_slider %}Quitar del slider{% else %}Poner en slider{% endif %}</button>
+          </form>
           <form method="post" style="display: inline;" onsubmit="return confirm('Eliminar noticia {{ n.title }}?');">
             {% csrf_token %}
             <input type="hidden" name="action" value="delete_news">
@@ -402,7 +594,7 @@
         </td>
       </tr>
       {% empty %}
-      <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Sin noticias publicadas.</td></tr>
+      <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Sin noticias publicadas.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -442,8 +634,49 @@
   </table>
 </div>
 
+<!-- INSCRIPCIONES A EVENTOS -->
+<div class="section-header" style="margin-top: 40px;">
+  <div class="section-title">Inscripciones a Eventos (Me apunto)</div>
+</div>
+
+<div class="table-container">
+  <table>
+    <thead>
+      <tr>
+        <th>Evento</th>
+        <th>Jugador</th>
+        <th>Categoria</th>
+        <th>Estado</th>
+        <th>Fecha</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in event_registrations %}
+      <tr>
+        <td style="font-weight: 700;">{{ r.event.title_localized }}</td>
+        <td>{{ r.user.email }}</td>
+        <td>{{ r.category.name|default:"--" }}</td>
+        <td><span class="badge badge-{{ r.status }}">{{ r.get_status_display }}</span></td>
+        <td style="color: var(--text-muted); font-size: 12px;">{{ r.created_at|date:"Y-m-d H:i" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Sin inscripciones registradas.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
 <script>
-function openEditEvent(id, title, desc, location, startAt, endAt, category, capacity, allowReg) {
+function setMultiSelect(id, ids) {
+  var sel = document.getElementById(id);
+  if (!sel) return;
+  var wanted = (ids || []).map(String);
+  for (var i = 0; i < sel.options.length; i++) {
+    sel.options[i].selected = wanted.indexOf(String(sel.options[i].value)) !== -1;
+  }
+}
+
+function openEditEvent(id, title, desc, location, startAt, endAt, category, capacity, allowReg, inSlider, levelId, catIds) {
   document.getElementById('edit-event-id').value = id;
   document.getElementById('edit-event-title').value = title;
   document.getElementById('edit-event-description').value = desc;
@@ -453,24 +686,37 @@ function openEditEvent(id, title, desc, location, startAt, endAt, category, capa
   document.getElementById('edit-event-category').value = category || 'quedada';
   document.getElementById('edit-event-capacity').value = capacity || 0;
   document.getElementById('edit-allow-reg').checked = !!allowReg;
+  document.getElementById('edit-event-in-slider').checked = !!inSlider;
+  document.getElementById('edit-event-level').value = levelId || '';
+  setMultiSelect('edit-event-categories', catIds);
   document.getElementById('modal-edit-event').style.display = 'flex';
 }
 
-function openEditTournament(id, title, capacity, price, startDate, endDate) {
+function openEditTournament(id, title, capacity, price, pricePerPerson, startDate, endDate, inSlider, levelId, catIds) {
   document.getElementById('edit-tournament-id').value = id;
   document.getElementById('edit-tournament-title').value = title;
   document.getElementById('edit-tournament-capacity').value = capacity;
   document.getElementById('edit-tournament-price').value = price;
+  document.getElementById('edit-tournament-price-pp').value = pricePerPerson;
   document.getElementById('edit-tournament-start').value = startDate;
   document.getElementById('edit-tournament-end').value = endDate;
+  document.getElementById('edit-tournament-in-slider').checked = !!inSlider;
+  document.getElementById('edit-tournament-level').value = levelId || '';
+  setMultiSelect('edit-tournament-categories', catIds);
   document.getElementById('modal-edit-tournament').style.display = 'flex';
 }
-function openEditNews(id, title, content) {
+
+function openEditNews(id, title, summary, content, linkUrl, status, inSlider) {
   document.getElementById('edit-news-id').value = id;
   document.getElementById('edit-news-title').value = title;
+  document.getElementById('edit-news-summary').value = summary;
   document.getElementById('edit-news-content').value = content;
+  document.getElementById('edit-news-link').value = linkUrl;
+  document.getElementById('edit-news-status').value = status || 'draft';
+  document.getElementById('edit-news-in-slider').checked = !!inSlider;
   document.getElementById('modal-edit-news').style.display = 'flex';
 }
+
 function openEditCategory(id, name, order, active) {
   document.getElementById('edit-category-id').value = id;
   document.getElementById('edit-category-name').value = name;
@@ -478,5 +724,59 @@ function openEditCategory(id, name, order, active) {
   document.getElementById('edit-category-active').checked = !!active;
   document.getElementById('modal-edit-category').style.display = 'flex';
 }
+
+/* B11: vista previa de la imagen subida */
+function previewImage(input, previewId) {
+  var img = document.getElementById(previewId);
+  if (!img) return;
+  if (input.files && input.files[0]) {
+    img.src = URL.createObjectURL(input.files[0]);
+    img.style.display = 'block';
+    img.onload = function () { URL.revokeObjectURL(img.src); };
+  } else {
+    img.style.display = 'none';
+  }
+}
+
+/* B10: selector de emojis para TITULO / RESUMEN / CONTENIDO */
+var EMOJIS = ['\u{1F3BE}', '\u{1F3C6}', '\u{1F389}', '\u{1F525}', '\u{1F4AA}', '\u{1F44F}', '\u{1F947}', '\u{1F948}', '\u{1F949}', '\u2B50', '\u2705', '\u{1F4E2}', '\u{1F4C5}', '\u23F0', '\u{1F4CD}', '\u{1F964}', '\u{1F60E}', '\u{1F64C}', '\u2764\uFE0F', '\u{1F60A}', '\u2757', '\u{1F381}', '\u{1F3AF}', '\u{1F388}', '\u{1F91D}', '\u{1F3CB}\uFE0F', '\u{1F64B}', '\u{1F4C6}', '\u{1F3D8}\uFE0F', '\u{1F9E9}'];
+
+function toggleEmoji(btn) {
+  var wrap = btn.closest('.emoji-field');
+  if (!wrap) return;
+  var existing = wrap.querySelector('.emoji-palette');
+  if (existing) {
+    existing.remove();
+    return;
+  }
+  document.querySelectorAll('.emoji-palette').forEach(function (p) { p.remove(); });
+  var field = wrap.querySelector('input, textarea');
+  var palette = document.createElement('div');
+  palette.className = 'emoji-palette';
+  palette.style.cssText = 'display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); position: absolute; right: 0; top: 100%; z-index: 1100; width: 260px; box-shadow: 0 8px 24px rgba(0,0,0,0.35);';
+  EMOJIS.forEach(function (emoji) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = emoji;
+    b.style.cssText = 'background: none; border: none; font-size: 18px; cursor: pointer; line-height: 1.4;';
+    b.onclick = function () {
+      var start = field.selectionStart != null ? field.selectionStart : field.value.length;
+      var end = field.selectionEnd != null ? field.selectionEnd : field.value.length;
+      field.value = field.value.slice(0, start) + emoji + field.value.slice(end);
+      field.focus();
+      field.selectionStart = field.selectionEnd = start + emoji.length;
+      palette.remove();
+    };
+    palette.appendChild(b);
+  });
+  wrap.style.position = 'relative';
+  wrap.appendChild(palette);
+}
+
+document.addEventListener('click', function (e) {
+  if (!e.target.closest('.emoji-field')) {
+    document.querySelectorAll('.emoji-palette').forEach(function (p) { p.remove(); });
+  }
+});
 </script>
 {% endblock %}

@@ -1,38 +1,70 @@
+from django.db.models import Q
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from rest_framework import generics, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.events.models import (
+    Category,
+    ChangeRequest,
     Event,
     NewsPost,
     OpenMatch,
     OpenMatchPlayer,
     Tournament,
-    TournamentCategory,
     TournamentRegistration,
 )
 from apps.events.serializers import (
+    CategorySerializer,
+    ChangeRequestSerializer,
+    EventJoinSerializer,
     EventSerializer,
     NewsPostSerializer,
     OpenMatchSerializer,
-    TournamentCategorySerializer,
     TournamentRegistrationSerializer,
     TournamentSerializer,
 )
-from apps.events.services import CategoryError, TournamentService
+from apps.events.services import (
+    CategoryError,
+    ChangeRequestService,
+    EventService,
+    FeedService,
+    FullError,
+    LevelMismatchError,
+    NotOpenError,
+    OpenMatchService,
+    TournamentService,
+)
 from apps.users.permissions import IsStaffRole
 
+STAFF_ROLES = ("recepcionista", "gerente", "dueno", "superadmin")
 
-class TournamentCategoryListView(generics.ListAPIView):
-    """Public combo-box options for tournament categories (editable in admin)."""
 
-    serializer_class = TournamentCategorySerializer
+class CategoryListView(generics.ListAPIView):
+    """Public combo-box options for the shared category catalog (A1)."""
+
+    serializer_class = CategorySerializer
     permission_classes: list = []
 
     def get_queryset(self):
-        return TournamentCategory.objects.filter(is_active=True)
+        return Category.objects.filter(is_active=True)
+
+
+# Compat: the catalog endpoint used to be tournament-scoped.
+TournamentCategoryListView = CategoryListView
+
+
+class FeedView(APIView):
+    """`GET /api/feed/` — slider unico del home (B3). Publico."""
+
+    permission_classes: list = []
+    authentication_classes: list = []
+
+    def get(self, request):
+        return Response(FeedService.slider_items(request))
 
 
 class EventViewSet(viewsets.ModelViewSet):
@@ -40,14 +72,20 @@ class EventViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "put", "patch", "delete"]
 
     def get_queryset(self):
-        qs = Event.objects.prefetch_related("registrations")
+        qs = Event.objects.prefetch_related("registrations", "categories").select_related(
+            "required_skill_level"
+        )
         if not self.request.user or not self.request.user.is_authenticated:
             return qs.none()
-        if self.request.user.role not in ("recepcionista", "gerente", "dueno", "superadmin"):
+        if self.request.user.role not in STAFF_ROLES:
             qs = Event.published.all()
-        category = self.request.query_params.get("category")
+        # The app filters the home feed with `?category=quedada` — that is the
+        # event TYPE (renamed `event_type` internally); both names work.
+        category = self.request.query_params.get("category") or self.request.query_params.get(
+            "event_type"
+        )
         if category:
-            qs = qs.filter(category=category)
+            qs = qs.filter(event_type=category)
         return qs
 
     def get_permissions(self):
@@ -66,53 +104,31 @@ class EventViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def join(self, request, pk=None):
         """RSVP 'Me apunto' — EventRegistration row, visible in admin."""
-        from apps.events.models import EventRegistration
-
         event = self.get_object()
-        if not event.allow_registration:
+        input_ser = EventJoinSerializer(data=request.data)
+        input_ser.is_valid(raise_exception=True)
+        try:
+            EventService.register(
+                request.user, event, category=input_ser.validated_data.get("category")
+            )
+        except LevelMismatchError as exc:
             return Response(
-                {"detail": _("Este evento no acepta inscripciones")},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"code": LevelMismatchError.code, "detail": str(exc)},
+                status=status.HTTP_403_FORBIDDEN,
             )
-        if event.status != Event.Status.PUBLISHED:
-            return Response(
-                {"detail": _("El evento no esta publicado")},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        if event.is_full:
-            return Response(
-                {"detail": _("El evento esta completo")},
-                status=status.HTTP_409_CONFLICT,
-            )
-        reg, created = EventRegistration.objects.get_or_create(
-            event=event,
-            user=request.user,
-            defaults={"status": EventRegistration.Status.GOING},
-        )
-        if not created and reg.status != EventRegistration.Status.GOING:
-            reg.status = EventRegistration.Status.GOING
-            reg.save(update_fields=["status"])
-        if created:
-            from apps.notifications.tasks import notify_task
-
-            notify_task.delay(
-                request.user.id,
-                "event_registered",
-                "",
-                "",
-                {"title": event.title_localized, "event_id": event.id},
-            )
+        except CategoryError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except NotOpenError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except FullError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
         return Response(self.get_serializer(event).data)
 
     @action(detail=True, methods=["post"])
     def leave(self, request, pk=None):
         """Cancel RSVP 'No voy'."""
-        from apps.events.models import EventRegistration
-
         event = self.get_object()
-        EventRegistration.objects.filter(event=event, user=request.user).update(
-            status=EventRegistration.Status.CANCELLED
-        )
+        EventService.leave(request.user, event)
         return Response(self.get_serializer(event).data)
 
 
@@ -120,15 +136,22 @@ class TournamentViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = TournamentSerializer
 
     def get_queryset(self):
-        qs = Tournament.objects.all()
+        qs = Tournament.objects.prefetch_related("categories").select_related(
+            "required_skill_level"
+        )
         if not self.request.user or not self.request.user.is_authenticated:
             return qs.none()
-        if self.request.user.role in ("recepcionista", "gerente", "dueno", "superadmin"):
+        if self.request.user.role in STAFF_ROLES:
             return qs
         return qs.filter(status__in=(Tournament.Status.OPEN, Tournament.Status.IN_PROGRESS))
 
     def get_permissions(self):
         return (IsAuthenticated(),)
+
+    def get_serializer_context(self):
+        ctx = super().get_serializer_context()
+        ctx["request"] = self.request
+        return ctx
 
     @action(detail=True, methods=["post"])
     def register(self, request, pk=None):
@@ -145,6 +168,11 @@ class TournamentViewSet(viewsets.ReadOnlyModelViewSet):
                 tournament,
                 partner_name=input_ser.validated_data.get("partner_name", ""),
                 category=input_ser.validated_data.get("category"),
+            )
+        except LevelMismatchError as exc:
+            return Response(
+                {"code": LevelMismatchError.code, "detail": str(exc)},
+                status=status.HTTP_403_FORBIDDEN,
             )
         except CategoryError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
@@ -191,7 +219,7 @@ class OpenMatchViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         match = serializer.save(created_by=self.request.user)
         OpenMatchPlayer.objects.get_or_create(match=match, user=self.request.user)
-        match.notify_category()
+        OpenMatchService.notify_category(match)
 
     def perform_destroy(self, instance):
         instance.status = instance.Status.CANCELLED
@@ -242,14 +270,51 @@ class NewsPostViewSet(viewsets.ModelViewSet):
         qs = NewsPost.objects.all()
         if not self.request.user or not self.request.user.is_authenticated:
             return qs.none()
-        if self.request.user.role in ("recepcionista", "gerente", "dueno", "superadmin"):
+        if self.request.user.role in STAFF_ROLES:
             return qs
-        return qs.filter(status=NewsPost.Status.PUBLISHED)
+        # Publicadas y con la hora de publicacion alcanzada (las programadas
+        # aparecen solas cuando les toca).
+        return qs.filter(status=NewsPost.Status.PUBLISHED).filter(
+            Q(published_at__isnull=True) | Q(published_at__lte=timezone.now())
+        )
 
     def get_permissions(self):
         if self.action in ("create", "update", "partial_update", "destroy"):
             return (IsStaffRole(),)
         return (IsAuthenticated(),)
 
+    def get_serializer_context(self):
+        ctx = super().get_serializer_context()
+        ctx["request"] = self.request
+        return ctx
+
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
+
+
+class ChangeRequestViewSet(viewsets.ViewSet):
+    """A3 — el usuario solicita cambio de nivel/categoria con una razon."""
+
+    http_method_names = ["get", "post"]
+
+    def get_permissions(self):
+        return (IsAuthenticated(),)
+
+    def list(self, request):
+        qs = ChangeRequest.objects.filter(user=request.user).select_related(
+            "requested_skill_level", "requested_category", "handled_by"
+        )
+        return Response(ChangeRequestSerializer(qs, many=True).data)
+
+    def create(self, request):
+        serializer = ChangeRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        change_request = ChangeRequestService.submit(
+            request.user,
+            serializer.validated_data["reason"],
+            requested_skill_level=serializer.validated_data.get("requested_skill_level"),
+            requested_category=serializer.validated_data.get("requested_category"),
+        )
+        return Response(
+            ChangeRequestSerializer(change_request).data, status=status.HTTP_201_CREATED
+        )
