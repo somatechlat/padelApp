@@ -25,3 +25,20 @@
 | mobile/test/helpers/fake_api.dart | tariffs-admin | booking preview/create fakes |
 | apps/pricing/tests.py, apps/bookings/tests*.py, apps/adminpanel/tests.py | tariffs-admin | tests for the above (qa-tests: see note) |
 | tests/e2e/test_settings.py, tests/e2e/test_tariffs.py | tariffs-admin | pricerule assertions move to Tarifas |
+
+## 2026-12-15 malla-v8 — ACTIVE (supersedes the two claims above; entries preserved, append-only)
+
+> Takeover note: `tariffs-per-court-per-person` shipped and was deployed 2026-12-08 (see LEDGER),
+> so its claim is fulfilled. `security-flow-audit` has had no ledger activity since 2026-10-06.
+> The operator ordered the whole malla (`docs/plans/2026-12-15-malla-de-cambios.md`) implemented
+> and deployed on 2026-12-15. Same paths re-claimed below for the malla-v8 agents.
+
+| Path | Owner | Scope |
+|---|---|---|
+| apps/pricing/**, apps/bookings/**, apps/scheduling/**, apps/courts/** | agent-reservas | E1/E2/E3 price per band/day, C1–C8, C11 consume, H2 |
+| apps/adminpanel/views/calendar.py, views/tariffs.py, views/courts.py, templates/adminpanel/{calendar,tariffs,courts}.html | agent-reservas | manual-booking modal, academia blocks, month/week/year |
+| apps/events/**, apps/users/{models,serializers,views,forms,admin}.py, apps/adminpanel/views/{events,users}.py, templates/adminpanel/{events,users}.html | agent-eventos | A1–A6, B1–B12, H1 |
+| apps/notifications/**, apps/users/emails.py, apps/policies/**, apps/reports/**, apps/common/** | agent-notif | F1–F9, C10, E3 labels, H3, SiteConfig model |
+| apps/adminpanel/views/{settings,dashboard,reports}.py, templates/adminpanel/{settings,dashboard,reports}.html | agent-notif | F5/F6/F9 UI, C10 widgets, H3 |
+| mobile/** | agent-mobile | every APP row (slider, profile, push, de-hardcoding I1–I11) |
+| docs/plans/**, padel/**, Makefile, docker deploy, store/** | coordinator-malla-v8 | integration, prod deploy, iOS publish |
