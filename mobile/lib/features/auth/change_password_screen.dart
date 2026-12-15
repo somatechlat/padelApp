@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:padel_app/core/l10n/app_localizations.dart';
 import 'package:padel_app/core/friendly_error.dart';
 import 'package:padel_app/core/form_validation.dart';
+import 'package:padel_app/core/models/club_config.dart';
 import 'package:padel_app/core/widgets/password_field.dart';
 import '../../core/api_client.dart';
 import 'auth_state.dart';
@@ -35,8 +36,21 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
+    // I5: password policy from the club config — a missing config blocks the
+    // form with an explicit error, never a hardcoded minimum.
+    final config = context.read<ClubConfigStore>().config;
+    if (config == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(friendlyErrorMessage(const ClubConfigError(), l10n))),
+      );
+      return;
+    }
     final currentErr = _current.text.isEmpty ? l10n.currentPasswordRequired : null;
-    final newErr = FormValidation.password(l10n, _new.text);
+    final newErr = FormValidation.password(
+      l10n,
+      _new.text,
+      minLength: config.passwordMinLength,
+    );
     final confirmErr = _new.text == _confirm.text ? null : l10n.passwordsDontMatch;
     setState(() {
       _currentError = currentErr;

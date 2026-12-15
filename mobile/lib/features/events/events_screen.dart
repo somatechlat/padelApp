@@ -1,14 +1,17 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../core/friendly_error.dart';
 import '../../core/format.dart';
+import '../../core/models/club_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/state_views.dart';
 import '../../core/widgets/status_chip.dart';
 import 'package:padel_app/core/l10n/app_localizations.dart';
+import '../profile/change_request_screen.dart';
+import 'news_detail_screen.dart';
+import 'widgets/signup_dialog.dart';
 
 class EventsScreen extends StatefulWidget {
   const EventsScreen({super.key});
@@ -23,10 +26,6 @@ class _EventsScreenState extends State<EventsScreen> {
   List<dynamic>? _ligas;
   List<dynamic>? _academia;
   List<dynamic>? _news;
-  // Admin-edited tournament categories. Empty (or failed fetch) hides the
-  // dropdown and nothing is sent — the backend accepts that when no active
-  // category exists.
-  List<dynamic> _categories = const [];
   String? _error;
 
   @override
@@ -64,7 +63,6 @@ class _EventsScreenState extends State<EventsScreen> {
       _safeList(() => api.get('/events/', query: {'category': 'liga'})),
       _safeList(() => api.get('/events/', query: {'category': 'academia'})),
       _safeList(() => api.get('/news/')),
-      _safeList(() => api.get('/tournament-categories/')),
     ]);
     if (!mounted) return;
     setState(() {
@@ -73,7 +71,6 @@ class _EventsScreenState extends State<EventsScreen> {
       _ligas = results[2];
       _academia = results[3];
       _news = results[4];
-      _categories = results[5];
       // Only a total failure is an error state. Partial failures keep the tabs
       // that did load usable; blanking the screen for one dead endpoint would
       // be worse than showing what we have.
@@ -91,23 +88,25 @@ class _EventsScreenState extends State<EventsScreen> {
     final l10n = AppLocalizations.of(context);
     final api = context.read<ApiClient>();
     final id = tournament['id'];
-    // Active categories from the admin list. With none, the dropdown is hidden
-    // and no category is sent — the backend accepts that.
-    final categories = <Map<String, dynamic>>[
-      for (final c in _categories)
-        if (c is Map<String, dynamic>) c,
-    ];
-    final result = await showDialog<(String, int?)>(
-      context: context,
-      builder: (dialogContext) =>
-          _TournamentSignupDialog(l10n: l10n, categories: categories),
+    // B2: the event's own `categories` (contract key) drive the required
+    // selector. A payload without them fails visibly — no guessing.
+    final List<Map<String, dynamic>> categories;
+    try {
+      categories = eventCategories(tournament);
+    } catch (e) {
+      _showMessage(friendlyErrorMessage(e, l10n));
+      return;
+    }
+    final result = await showSignupDialog(
+      context,
+      l10n: l10n,
+      categories: categories,
     );
     if (result == null) return;
-    final (partnerName, selectedCategoryId) = result;
     try {
       await api.post('/tournaments/$id/register/', data: {
-        'partner_name': partnerName,
-        if (selectedCategoryId != null) 'category_id': selectedCategoryId,
+        'partner_name': result.partnerName,
+        if (result.categoryId != null) 'category_id': result.categoryId,
       });
       final isFree = double.tryParse('${tournament['price']}') == 0;
       if (isFree) {
@@ -117,16 +116,34 @@ class _EventsScreenState extends State<EventsScreen> {
         _showMessage(l10n.registerPending);
       }
       _load();
-    } on DioException catch (e) {
+    } catch (e) {
+      if (isLevelMismatch(e)) {
+        // A4: never auto-upgrade — guide the user to the change request.
+        if (!mounted) return;
+        await showLevelMismatchDialog(context);
+        return;
+      }
+      // Contract violations and API rejections surface through the same
+      // friendly mapper — never a raw exception, never swallowed.
       _showMessage(friendlyErrorMessage(e, l10n));
-    } catch (_) {
-      _showMessage(l10n.error);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // Prices render with the club's currency symbol from the config — a
+    // missing config is a blocking error, never a substitute symbol.
+    final cfg = context.watch<ClubConfigStore>().config;
+    if (cfg == null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.events)),
+        body: ErrorState(
+          message: l10n.clubConfigError,
+          onRetry: () => context.read<ClubConfigStore>().load(),
+        ),
+      );
+    }
     return DefaultTabController(
       length: 5,
       child: Scaffold(
@@ -143,12 +160,12 @@ class _EventsScreenState extends State<EventsScreen> {
             ],
           ),
         ),
-        body: _buildBody(l10n),
+        body: _buildBody(l10n, cfg),
       ),
     );
   }
 
-  Widget _buildBody(AppLocalizations l10n) {
+  Widget _buildBody(AppLocalizations l10n, ClubConfig cfg) {
     if (_error != null) {
       return ErrorState(onRetry: _load);
     }
@@ -165,9 +182,15 @@ class _EventsScreenState extends State<EventsScreen> {
         children: [
           _buildEventList(
               l10n, _quedadas!, Icons.people_outline, l10n.noQuedadas),
-          _buildTournaments(l10n),
+          _buildTournaments(l10n, cfg),
           _buildEventList(
-              l10n, _ligas!, Icons.leaderboard_outlined, l10n.noLigas),
+            l10n,
+            _ligas!,
+            Icons.leaderboard_outlined,
+            l10n.noLigas,
+            // B2: ligas use the same category-required signup as tournaments.
+            requireCategory: true,
+          ),
           _buildEventList(
               l10n, _academia!, Icons.school_outlined, l10n.noAcademia),
           _buildNews(l10n),
@@ -176,7 +199,8 @@ class _EventsScreenState extends State<EventsScreen> {
     );
   }
 
-  /// Club updates / news from `GET /api/news/`.
+  /// Club updates / news from `GET /api/news/` (B11 card: image, title,
+  /// summary and date+time — tap opens the news detail).
   Widget _buildNews(AppLocalizations l10n) {
     final items = _news ?? [];
     if (items.isEmpty) {
@@ -190,30 +214,81 @@ class _EventsScreenState extends State<EventsScreen> {
       itemCount: items.length,
       itemBuilder: (context, i) {
         final n = items[i] as Map<String, dynamic>;
-        final title = (n['title_localized'] as String?) ?? '';
-        final body = (n['body_localized'] as String?) ?? '';
-        final published = dateShort(l10n, n['published_at'] as String?);
+        final id = (n['id'] as num?)?.toInt() ?? 0;
+        final title = (n['title_localized'] as String?) ??
+            (n['title_es'] as String?) ??
+            (n['title'] as String?) ??
+            '';
+        final summary = (n['summary'] as String?) ??
+            (n['summary_localized'] as String?) ??
+            '';
+        final body = (n['body_localized'] as String?) ??
+            (n['body'] as String?) ??
+            (n['content'] as String?) ??
+            '';
+        final image = ((n['image_url'] as String?) ?? (n['image'] as String?)) ?? '';
+        final published = dateTimeShort(
+            l10n, (n['published_at'] as String?) ?? (n['created_at'] as String?));
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => NewsDetailScreen(detailId: id),
+                ),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium,
+                  if (image.isNotEmpty)
+                    Image.network(
+                      image,
+                      height: 150,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        if (published.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.schedule_outlined,
+                                size: 13,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(published,
+                                  style:
+                                      Theme.of(context).textTheme.bodySmall),
+                            ],
+                          ),
+                        ],
+                        if (summary.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(summary,
+                              style: Theme.of(context).textTheme.bodyMedium),
+                        ] else if (body.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(body,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis),
+                        ],
+                      ],
+                    ),
                   ),
-                  if (published.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(published,
-                        style: Theme.of(context).textTheme.bodySmall),
-                  ],
-                  if (body.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(body, style: Theme.of(context).textTheme.bodyMedium),
-                  ],
                 ],
               ),
             ),
@@ -224,7 +299,8 @@ class _EventsScreenState extends State<EventsScreen> {
   }
 
   Widget _buildEventList(AppLocalizations l10n, List<dynamic> events,
-      IconData icon, String emptyText) {
+      IconData icon, String emptyText,
+      {bool requireCategory = false}) {
     if (events.isEmpty) {
       return SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -236,8 +312,15 @@ class _EventsScreenState extends State<EventsScreen> {
       itemCount: events.length,
       itemBuilder: (context, i) {
         final e = events[i] as Map<String, dynamic>;
-        final when = dateShort(l10n, e['start_at'] as String?);
-        final location = (e['location'] as String?) ?? '';
+        // B9: the card shows the event TIME, not just the date.
+        final when = feedWhenLabel(
+          l10n,
+          date: '${e['start_at'] ?? ''}',
+          startTime: '${e['start_at'] ?? ''}',
+          endTime: '${e['end_at'] ?? ''}',
+        );
+        // B4: never show garbage locations like "Cancha 2".
+        final location = cleanLocation(e['location'] as String?) ?? '';
         final description = (e['description_localized'] as String?) ?? '';
         final joined = e['joined'] == true;
         final allowReg = e['allow_registration'] != false;
@@ -309,7 +392,10 @@ class _EventsScreenState extends State<EventsScreen> {
                                 )
                               : FilledButton.icon(
                                   onPressed:
-                                      isFull ? null : () => _joinEvent(e),
+                                      isFull
+                                          ? null
+                                          : () => _joinEvent(e,
+                                              requireCategory: requireCategory),
                                   icon: const Icon(Icons.how_to_reg_outlined),
                                   label: Text(
                                       isFull ? l10n.eventFull : l10n.joinEvent),
@@ -327,19 +413,44 @@ class _EventsScreenState extends State<EventsScreen> {
     );
   }
 
-  Future<void> _joinEvent(Map<String, dynamic> event) async {
+  Future<void> _joinEvent(
+      Map<String, dynamic> event, {required bool requireCategory}) async {
     final l10n = AppLocalizations.of(context);
     final api = context.read<ApiClient>();
+    int? categoryId;
+    if (requireCategory) {
+      // B2: ligas also require choosing a category (same catalog as
+      // tournaments). Quedadas skip the dialog entirely. A payload without
+      // its `categories` key fails visibly — no guessing.
+      final List<Map<String, dynamic>> categories;
+      try {
+        categories = eventCategories(event);
+      } catch (e) {
+        _showMessage(friendlyErrorMessage(e, l10n));
+        return;
+      }
+      final result = await showSignupDialog(
+        context,
+        l10n: l10n,
+        categories: categories,
+        askPartner: false,
+      );
+      if (result == null) return;
+      categoryId = result.categoryId;
+    }
     try {
-      await api.post('/events/${event['id']}/join/');
+      await api.post('/events/${event['id']}/join/', data: {
+        if (categoryId != null) 'category_id': categoryId,
+      });
       _showMessage(l10n.eventJoined);
       await _load();
-    } on DioException catch (e) {
-      final detail =
-          e.response?.data is Map ? e.response?.data['detail'] : null;
-      _showMessage(detail is String && detail.isNotEmpty ? detail : l10n.error);
-    } catch (_) {
-      _showMessage(l10n.error);
+    } catch (e) {
+      if (isLevelMismatch(e)) {
+        if (!mounted) return;
+        await showLevelMismatchDialog(context);
+        return;
+      }
+      _showMessage(friendlyErrorMessage(e, l10n));
     }
   }
 
@@ -355,7 +466,7 @@ class _EventsScreenState extends State<EventsScreen> {
     }
   }
 
-  Widget _buildTournaments(AppLocalizations l10n) {
+  Widget _buildTournaments(AppLocalizations l10n, ClubConfig cfg) {
     if (_torneos!.isEmpty) {
       return SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -409,7 +520,7 @@ class _EventsScreenState extends State<EventsScreen> {
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
                     '${l10n.capacity}: $confirmed/$capacity · '
-                    '${isFree ? l10n.free : '\$$price'}',
+                    '${isFree ? l10n.free : formatMoney(price, cfg.currencySymbol)}',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: isFree
                               ? Theme.of(context).colorScheme.onSurface
@@ -418,6 +529,15 @@ class _EventsScreenState extends State<EventsScreen> {
                               isFree ? FontWeight.normal : FontWeight.w600,
                         ),
                   ),
+                  // B12: tournament entry fee per person.
+                  if (t['price_per_person'] != null)
+                    Text(
+                      '${l10n.pricePerPerson}: '
+                      '${cfg.money(t['price_per_person'])}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
                   const SizedBox(height: AppSpacing.sm),
                   Row(
                     children: [
@@ -470,98 +590,3 @@ class _EventsScreenState extends State<EventsScreen> {
   }
 }
 
-/// Tournament signup dialog: partner name + optional category dropdown.
-///
-/// Owns its [TextEditingController] and pops with `(partnerName, categoryId)`,
-/// so the field never outlives the route's exit animation — disposing a
-/// controller from the caller while the dialog is still unwinding crashes the
-/// TextField rebuild.
-class _TournamentSignupDialog extends StatefulWidget {
-  const _TournamentSignupDialog({required this.l10n, required this.categories});
-
-  final AppLocalizations l10n;
-  final List<Map<String, dynamic>> categories;
-
-  @override
-  State<_TournamentSignupDialog> createState() => _TournamentSignupDialogState();
-}
-
-class _TournamentSignupDialogState extends State<_TournamentSignupDialog> {
-  final TextEditingController _controller = TextEditingController();
-  int? _selectedCategoryId;
-  String? _categoryError;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = widget.l10n;
-    final hasCategories = widget.categories.isNotEmpty;
-    return AlertDialog(
-      title: Text(l10n.registerNow),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _controller,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(labelText: l10n.partnerName),
-          ),
-          if (hasCategories) ...[
-            const SizedBox(height: AppSpacing.sm),
-            DropdownButtonFormField<int>(
-              hint: Text(l10n.tournamentCategory),
-              items: [
-                for (final c in widget.categories)
-                  DropdownMenuItem<int>(
-                    value: (c['id'] as num?)?.toInt(),
-                    child: Text((c['name'] as String?) ?? ''),
-                  ),
-              ],
-              onChanged: (value) {
-                setState(() {
-                  _selectedCategoryId = value;
-                  _categoryError = null;
-                });
-              },
-            ),
-            if (_categoryError != null)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.xxs),
-                child: Text(
-                  _categoryError!,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-          ],
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: () {
-            if (hasCategories && _selectedCategoryId == null) {
-              setState(() {
-                _categoryError = l10n.tournamentCategoryRequired;
-              });
-              return;
-            }
-            Navigator.of(context)
-                .pop((_controller.text.trim(), _selectedCategoryId));
-          },
-          child: Text(l10n.confirm),
-        ),
-      ],
-    );
-  }
-}

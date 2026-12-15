@@ -66,6 +66,25 @@ class _BookingsScreenState extends State<BookingsScreen> {
     }
   }
 
+  /// C7 display: the channel label (app / whatsapp / llamada / mostrador).
+  /// Unknown or absent channels render as nothing.
+  String _channelLabel(AppLocalizations l10n, String? channel) {
+    switch (channel) {
+      case 'app':
+        return '${l10n.bookingChannel}: ${l10n.channel_app}';
+      case 'whatsapp':
+        return '${l10n.bookingChannel}: ${l10n.channel_whatsapp}';
+      case 'llamada':
+      case 'phone':
+        return '${l10n.bookingChannel}: ${l10n.channel_llamada}';
+      case 'mostrador':
+      case 'front_desk':
+        return '${l10n.bookingChannel}: ${l10n.channel_mostrador}';
+      default:
+        return '';
+    }
+  }
+
   Future<void> _cancelBooking(Map<String, dynamic> booking) async {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
@@ -141,6 +160,11 @@ class _BookingsScreenState extends State<BookingsScreen> {
           final cancellable =
               status == 'confirmed' || status == 'pending_payment';
           final (label, color) = _status(context, status);
+          // E3: payments the admin/terminal captured show as "Pagado".
+          final paymentStatus = (b['payment_status'] as String?) ?? '';
+          final paid = paymentStatus == 'captured';
+          // C7: display-only — the channel the booking came in through.
+          final channel = _channelLabel(l10n, b['channel'] as String?);
           return Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
             child: Card(
@@ -154,9 +178,23 @@ class _BookingsScreenState extends State<BookingsScreen> {
                   '${dateShort(l10n, b['date'] as String?)} · '
                   '${timeShort(b['start_time'] as String?)} · '
                   '${b['duration_minutes']} ${l10n.durationMin} · '
-                  '${b['players'] ?? 1} ${l10n.players}',
+                  '${b['players'] ?? 1} ${l10n.players}'
+                  '${channel.isEmpty ? '' : ' · $channel'}',
                 ),
-                trailing: StatusChip(label: label, color: color),
+                trailing: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    StatusChip(label: label, color: color),
+                    if (paid) ...[
+                      const SizedBox(height: 2),
+                      StatusChip(
+                        label: l10n.paymentStatus_captured,
+                        color: AppColors.success,
+                      ),
+                    ],
+                  ],
+                ),
                 onTap: cancellable ? () => _cancelBooking(b) : null,
               ),
             ),

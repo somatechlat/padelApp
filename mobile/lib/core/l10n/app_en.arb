@@ -345,5 +345,84 @@
   "month_9": "Sep",
   "month_10": "Oct",
   "month_11": "Nov",
-  "month_12": "Dec"
+  "month_12": "Dec",
+  "homeFeedTitle": "Events & news",
+  "spotsLeft": "{count} spots left",
+  "@spotsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "soldOut": "Sold out",
+  "pricePerPerson": "Price per person",
+  "priceBreakdown": "Price breakdown",
+  "breakdownRate": "Rate",
+  "breakdownHours": "Hours",
+  "breakdownBand": "Time band",
+  "rememberMe": "Remember me",
+  "levelLabel": "Level",
+  "categoryLabel": "Category",
+  "notSet": "Not set",
+  "requestChange": "Request level/category change",
+  "changeRequestTitle": "Request level/category change",
+  "changeRequestReason": "Reason",
+  "changeRequestReasonHint": "Explain why you want to change your level or category",
+  "changeRequestSubmit": "Send request",
+  "changeRequestSent": "Request sent. The administrator will review it.",
+  "changeRequestRequired": "Enter the reason for your request",
+  "levelMismatchMessage": "You cannot sign up with your current level or category. If you think this is a mistake or you need an upgrade, contact the administrator.",
+  "acceptPolicies": "I accept the cancellation policy",
+  "acceptPoliciesRequired": "You must accept the cancellation policy",
+  "cancellationPolicies": "Cancellation policy",
+  "deleteNotification": "Delete notification",
+  "notificationDeleted": "Notification deleted",
+  "paymentStatus_captured": "Paid",
+  "paymentStatus_pending": "Pending",
+  "paymentStatus_failed": "Failed",
+  "paymentStatus_refunded": "Refunded",
+  "bookingChannel": "Channel",
+  "channel_app": "App",
+  "channel_whatsapp": "WhatsApp",
+  "channel_llamada": "Phone",
+  "channel_mostrador": "Front desk",
+  "emojiInsert": "Insert emoji",
+  "passwordTooShortMin": "Password must be at least {min} characters",
+  "@passwordTooShortMin": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "imageTooLargeMax": "The image exceeds the {size} MB limit",
+  "@imageTooLargeMax": {
+    "placeholders": {
+      "size": {
+        "type": "num"
+      }
+    }
+  },
+  "maxFileSizeMb": "Maximum size: {size} MB",
+  "@maxFileSizeMb": {
+    "placeholders": {
+      "size": {
+        "type": "num"
+      }
+    }
+  },
+  "ageNotAllowed": "You must be at least {age} years old",
+  "@ageNotAllowed": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "clubConfigError": "Club configuration error — contact the administrator.",
+  "categoriesLoadError": "The club categories could not be loaded — contact the administrator.",
+  "apiContractError": "The server did not return the expected data — contact the administrator.",
+  "priceContractError": "The server did not return the price breakdown — cannot continue. Contact the administrator.",
+  "feedLoadError": "Events and news could not be loaded."
 }

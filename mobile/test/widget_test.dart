@@ -130,6 +130,14 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.person_outline));
     await tester.pumpAndSettle();
+    // The profile screen grew (A2 level/category card) — the logout row sits
+    // below the fold on the test surface.
+    await tester.scrollUntilVisible(
+      find.text('Cerrar sesión'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Cerrar sesión'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Confirmar'));
@@ -139,5 +147,45 @@ void main() {
     expect(api.loggedOut, isTrue);
     expect(await storage.read(SecureTokenStorage.accessKey), isNull);
     expect(await storage.read(SecureTokenStorage.refreshKey), isNull);
+  });
+
+  testWidgets('missing club config blocks the app with an explicit error',
+      (tester) async {
+    // NO FALLBACKS: without the `config` block the app must fail loudly and
+    // never proceed with hardcoded defaults.
+    final storage = newTokenStorage();
+    final api = FakeApi(storage: storage)..configMissing = true;
+
+    await tester.pumpWidget(buildApp(api: api, storage: storage));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Error de configuración del club — contacta al administrador.'),
+      findsOneWidget,
+    );
+    expect(find.text('Reintentar'), findsOneWidget);
+    expect(find.text('Iniciar sesión'), findsNothing);
+  });
+
+  testWidgets('malformed club config blocks the app; retry unblocks it',
+      (tester) async {
+    final storage = newTokenStorage();
+    final api = FakeApi(storage: storage)..configMalformed = true;
+
+    await tester.pumpWidget(buildApp(api: api, storage: storage));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Error de configuración del club — contacta al administrador.'),
+      findsOneWidget,
+    );
+    expect(find.text('Iniciar sesión'), findsNothing);
+
+    // Fix the contract and retry: only then does the app proceed.
+    api.configMalformed = false;
+    await tester.tap(find.text('Reintentar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Iniciar sesión'), findsWidgets);
   });
 }

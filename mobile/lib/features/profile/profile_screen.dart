@@ -5,9 +5,11 @@ import 'package:padel_app/core/l10n/app_localizations.dart';
 import 'package:padel_app/core/friendly_error.dart';
 import '../../core/api_client.dart';
 import '../../core/locale_controller.dart';
+import '../../core/models/club_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../auth/auth_state.dart';
 import '../auth/change_password_screen.dart';
+import 'change_request_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -16,6 +18,16 @@ class ProfileScreen extends StatelessWidget {
     ('es', 'Español'),
     ('en', 'English'),
   ];
+
+  /// I6: the language options are EXACTLY the club's `config.languages` —
+  /// no "all languages" fallback. Codes the app has no translation for make
+  /// the list empty, which the caller reports as a contract violation.
+  static List<(String, String)> _languageOptions(List<String> codes) {
+    return [
+      for (final (code, name) in _languages)
+        if (codes.contains(code)) (code, name),
+    ];
+  }
 
   Future<void> _confirmLogout(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
@@ -95,6 +107,29 @@ class ProfileScreen extends StatelessWidget {
     final locale = context.read<LocaleController>();
     final auth = context.read<AuthState>();
     final api = context.read<ApiClient>();
+    // I6: ONLY the languages the club publishes. A missing config or codes
+    // the app cannot serve fail visibly — never a substitute list.
+    final config = context.read<ClubConfigStore>().config;
+    if (config == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(friendlyErrorMessage(const ClubConfigError(), l10n))),
+      );
+      return;
+    }
+    final options = _languageOptions(config.languages);
+    if (options.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            friendlyErrorMessage(
+              const ContractViolation('unsupported languages'),
+              l10n,
+            ),
+          ),
+        ),
+      );
+      return;
+    }
     final selected = await showDialog<String>(
       context: context,
       builder: (context) => RadioGroup<String>(
@@ -103,7 +138,7 @@ class ProfileScreen extends StatelessWidget {
         child: SimpleDialog(
           title: Text(l10n.language),
           children: [
-            for (final (code, name) in _languages)
+            for (final (code, name) in options)
               RadioListTile<String>(
                 value: code,
                 title: Text(name),
@@ -158,6 +193,57 @@ class ProfileScreen extends StatelessWidget {
                     (user?['email'] as String?) ?? '',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          // A2: the user's NIVEL and CATEGORÍA, with the A3 change-request CTA.
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.sports_tennis_outlined),
+                    title: Text(l10n.levelLabel),
+                    trailing: Text(_namedValue(
+                      user,
+                      const ['skill_level_name', 'skill_level'],
+                      l10n.notSet,
+                    )),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.emoji_events_outlined),
+                    title: Text(l10n.categoryLabel),
+                    trailing: Text(_namedValue(
+                      user,
+                      const ['category_name', 'category'],
+                      l10n.notSet,
+                    )),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.swap_horiz),
+                      label: Text(
+                        l10n.requestChange,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                      ),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const ChangeRequestScreen(),
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -223,6 +309,21 @@ class ProfileScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// A2: `skill_level`/`category` may arrive as a display name, a nested
+  /// object or a bare id — show names, and "Sin asignar" when there is none.
+  String _namedValue(
+      Map<String, dynamic>? user, List<String> keys, String fallback) {
+    for (final key in keys) {
+      final v = user?[key];
+      if (v is String && v.trim().isNotEmpty) return v.trim();
+      if (v is Map) {
+        final name = v['name'];
+        if (name is String && name.trim().isNotEmpty) return name.trim();
+      }
+    }
+    return fallback;
   }
 
   String _roleLabel(AppLocalizations l10n, String role) {

@@ -160,16 +160,31 @@ class PushNotificationService {
   }
 
   /// Handle a message received while the app is in the foreground.
+  ///
+  /// F1: presentation is per-platform. On iOS the system banner is shown by
+  /// `UNUserNotificationCenterDelegate.willPresent` (see AppDelegate.swift),
+  /// so mirroring it here would double the banner — only DATA-only messages
+  /// (no `notification` payload, which iOS never surfaces on its own) get a
+  /// local notification there. Android has no such system presentation, so
+  /// every message is shown locally.
   void _handleForegroundMessage(RemoteMessage message) {
     onNotificationReceived?.call();
 
     final notification = message.notification;
-    if (notification == null) return;
+    final isDataOnly = notification == null;
+    if (Platform.isIOS && !isDataOnly) return;
+    if (isDataOnly && message.data.isEmpty) return;
+
+    final title = notification?.title ??
+        (message.data['title'] as String?) ??
+        '';
+    final body = notification?.body ?? (message.data['body'] as String?) ?? '';
+    if (title.isEmpty && body.isEmpty) return;
 
     _localNotifications.show(
-      id: notification.hashCode,
-      title: notification.title,
-      body: notification.body,
+      id: (notification?.hashCode ?? message.hashCode),
+      title: title.isEmpty ? null : title,
+      body: body.isEmpty ? null : body,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           _channel.id,

@@ -903,4 +903,154 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get month_12 => 'Dic';
+
+  @override
+  String get homeFeedTitle => 'Eventos y noticias';
+
+  @override
+  String spotsLeft(int count) {
+    return '$count cupos restantes';
+  }
+
+  @override
+  String get soldOut => 'Agotado';
+
+  @override
+  String get pricePerPerson => 'Precio por persona';
+
+  @override
+  String get priceBreakdown => 'Desglose del precio';
+
+  @override
+  String get breakdownRate => 'Tarifa';
+
+  @override
+  String get breakdownHours => 'Horas';
+
+  @override
+  String get breakdownBand => 'Franja horaria';
+
+  @override
+  String get rememberMe => 'Recordarme';
+
+  @override
+  String get levelLabel => 'Nivel';
+
+  @override
+  String get categoryLabel => 'Categoría';
+
+  @override
+  String get notSet => 'Sin asignar';
+
+  @override
+  String get requestChange => 'Solicitar cambio de nivel/categoría';
+
+  @override
+  String get changeRequestTitle => 'Solicitar cambio de nivel/categoría';
+
+  @override
+  String get changeRequestReason => 'Motivo';
+
+  @override
+  String get changeRequestReasonHint =>
+      'Explica por qué quieres cambiar tu nivel o categoría';
+
+  @override
+  String get changeRequestSubmit => 'Enviar solicitud';
+
+  @override
+  String get changeRequestSent =>
+      'Solicitud enviada. El administrador la revisará.';
+
+  @override
+  String get changeRequestRequired => 'Escribe el motivo de tu solicitud';
+
+  @override
+  String get levelMismatchMessage =>
+      'No puedes inscribirte con tu nivel o categoría actual. Si crees que es un error o necesitas un upgrade, contacta al administrador.';
+
+  @override
+  String get acceptPolicies => 'Acepto las políticas de cancelación';
+
+  @override
+  String get acceptPoliciesRequired =>
+      'Debes aceptar las políticas de cancelación';
+
+  @override
+  String get cancellationPolicies => 'Políticas de cancelación';
+
+  @override
+  String get deleteNotification => 'Eliminar notificación';
+
+  @override
+  String get notificationDeleted => 'Notificación eliminada';
+
+  @override
+  String get paymentStatus_captured => 'Pagado';
+
+  @override
+  String get paymentStatus_pending => 'Pendiente';
+
+  @override
+  String get paymentStatus_failed => 'Fallido';
+
+  @override
+  String get paymentStatus_refunded => 'Reembolsado';
+
+  @override
+  String get bookingChannel => 'Canal';
+
+  @override
+  String get channel_app => 'App';
+
+  @override
+  String get channel_whatsapp => 'WhatsApp';
+
+  @override
+  String get channel_llamada => 'Llamada';
+
+  @override
+  String get channel_mostrador => 'Mostrador';
+
+  @override
+  String get emojiInsert => 'Insertar emoji';
+
+  @override
+  String passwordTooShortMin(int min) {
+    return 'La contraseña debe tener al menos $min caracteres';
+  }
+
+  @override
+  String imageTooLargeMax(num size) {
+    return 'La imagen excede el máximo de $size MB';
+  }
+
+  @override
+  String maxFileSizeMb(num size) {
+    return 'Tamaño máximo: $size MB';
+  }
+
+  @override
+  String ageNotAllowed(int age) {
+    return 'Debes tener al menos $age años';
+  }
+
+  @override
+  String get clubConfigError =>
+      'Error de configuración del club — contacta al administrador.';
+
+  @override
+  String get categoriesLoadError =>
+      'No se pudieron cargar las categorías del club — contacta al administrador.';
+
+  @override
+  String get apiContractError =>
+      'El servidor no devolvió los datos esperados — contacta al administrador.';
+
+  @override
+  String get priceContractError =>
+      'El servidor no devolvió el detalle del precio — no se puede continuar. Contacta al administrador.';
+
+  @override
+  String get feedLoadError => 'No se pudieron cargar los eventos y noticias.';
 }

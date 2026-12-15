@@ -5,8 +5,11 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
+import '../../core/format.dart';
 import '../../core/friendly_error.dart';
+import '../../core/models/club_config.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/state_views.dart';
 import 'payment_method_screen.dart';
 import 'widgets/booking_constants.dart';
 import 'widgets/court_step.dart';
@@ -47,6 +50,15 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
   String? _perPerson;
   String? _error;
   bool _submitting = false;
+
+  /// F8: the booking is not sendable until the cancellation policy is
+  /// accepted; the acceptance is recorded in the create payload.
+  bool _policyAccepted = false;
+  String? _policyError;
+
+  /// I10: `preview.breakdown` — rendered as price detail when the API sends it.
+  Map<String, dynamic>? _breakdown;
+
   // The booking is committed before payment UI, so a user who backs out of
   // PaymentMethodScreen and taps Confirm again must resume THIS booking —
   // not POST /bookings/ a second time and double-book the slot.
@@ -100,11 +112,14 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
         _loadingStarts = false;
       });
     } catch (e) {
-      debugPrint('BOOK available-starts failed: $e');
+      // A failed availability load is never swallowed: the wizard shows the
+      // friendly error instead of pretending there are no free slots.
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
       setState(() {
         _loadingStarts = false;
         _starts = [];
+        _error = friendlyErrorMessage(e, l10n);
       });
     }
   }
@@ -116,8 +131,24 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
       if (!mounted) return;
       setState(() => _allCourts = list as List<dynamic>? ?? []);
     } catch (e) {
-      debugPrint('BOOK courts load failed: $e');
+      // Never swallow: the court list is the source of truth for this step,
+      // so a failed load surfaces as a friendly error.
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      setState(() => _error = friendlyErrorMessage(e, l10n));
     }
+  }
+
+  /// The server's quote for one court. The contract requires BOTH `price`
+  /// and its `breakdown` — a price without a breakdown is a violation and is
+  /// never rendered (rule: no client-side or unbroken-down prices).
+  static String _quoteFrom(Object? preview) {
+    final price = preview is Map ? preview['price'] : null;
+    final breakdown = preview is Map ? preview['breakdown'] : null;
+    if (price == null || breakdown is! Map || breakdown.isEmpty) {
+      throw const ContractViolation('preview without price/breakdown');
+    }
+    return '$price';
   }
 
   /// ONLY courts free for the full duration at the chosen start.
@@ -137,12 +168,21 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
       // after an async gap is the race `use_build_context_synchronously`
       // guards against (the widget can be disposed while slots load).
       final api = context.read<ApiClient>();
+      final l10n = AppLocalizations.of(context);
+      // I1: the grid granularity is the club's `slot_minutes`, not a literal.
+      // A missing config is a blocking error, never a hardcoded grid size.
+      final config = context.read<ClubConfigStore>().config;
+      if (config == null) throw const ClubConfigError();
+      final slotMinutes = config.slotMinutes;
       if (_allCourts == null) await _loadAllCourts();
       // Only bookable courts are candidates; a court that is archived, in
       // maintenance or otherwise not free for the whole duration simply does
       // not appear in the next step.
       final courts = _bookableCourtsList;
-      final needed = (_duration / kSlotMinutes).ceil();
+      final needed = (_duration / slotMinutes).ceil();
+      // A court that cannot be verified or quoted is not offered — and the
+      // reason is surfaced instead of silently vanishing from the list.
+      Object? courtError;
       final results = await Future.wait(courts.map((raw) async {
         final c = Map<String, dynamic>.from(raw as Map);
         try {
@@ -155,11 +195,11 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
             for (final s in slots)
               if ((s as Map)['status'] == 'available') '${s['start']}',
           };
-          // Need `needed` consecutive 30-min slots from the chosen start.
+          // Need `needed` consecutive slot-sized pieces from the chosen start.
           var ok = true;
           for (var i = 0; i < needed; i++) {
             final t = DateTime(2000, 1, 1)
-                .add(start + Duration(minutes: kSlotMinutes * i));
+                .add(start + Duration(minutes: slotMinutes * i));
             final hh = t.hour.toString().padLeft(2, '0');
             final mm = t.minute.toString().padLeft(2, '0');
             if (!freeStarts.contains('$hh:$mm:00') &&
@@ -174,24 +214,19 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
           // Quote the price for THIS court at THIS start time. The club prices
           // by franja horaria, so a court's static `price_base` is not the
           // amount the customer would actually pay — only the server knows.
-          String? price;
-          try {
-            final preview = await api.post(
-              '/bookings/preview/',
-              data: {
-                'court': c['id'],
-                'date': _fmtDate(_date),
-                'start_time': fmtBookTime(start),
-                'duration_minutes': _duration,
-                'players': _players,
-              },
-            );
-            price = '${preview['price']}';
-          } catch (_) {
-            price = null; // never block court selection on a quote failure
-          }
-          return <String, dynamic>{'court': c, 'price': price};
-        } catch (_) {
+          final preview = await api.post(
+            '/bookings/preview/',
+            data: {
+              'court': c['id'],
+              'date': _fmtDate(_date),
+              'start_time': fmtBookTime(start),
+              'duration_minutes': _duration,
+              'players': _players,
+            },
+          );
+          return <String, dynamic>{'court': c, 'price': _quoteFrom(preview)};
+        } catch (e) {
+          courtError ??= e;
           return null;
         }
       }));
@@ -199,9 +234,11 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
       setState(() {
         _courtsFree = results.whereType<Map<String, dynamic>>().toList();
         _loadingCourts = false;
+        if (courtError != null) {
+          _error = friendlyErrorMessage(courtError!, l10n);
+        }
       });
     } catch (e) {
-      debugPrint('BOOK courts-for-slot load failed: $e');
       if (!mounted) return;
       final l10n = AppLocalizations.of(context);
       setState(() {
@@ -225,17 +262,32 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
         'players': _players,
       });
       if (!mounted) return;
+      // Contract: the preview must carry BOTH `price` and `breakdown`. A
+      // response without the breakdown is a violation — no price is rendered
+      // (rule: never a price computed client-side or without the breakdown).
+      final price = _quoteFrom(data);
+      final breakdown = Map<String, dynamic>.from(data['breakdown'] as Map);
       final perPerson = data['per_person'];
       setState(() {
-        _price = '${data['price']}';
+        _price = price;
+        // The per-person share is server data too — never divided here.
         _perPerson = perPerson == null ? null : '$perPerson';
+        // I10: the price detail comes from the API's `breakdown` (bands,
+        // rate, players, hours, total).
+        _breakdown = breakdown;
         _error = null;
       });
     } catch (e) {
-      debugPrint('BOOK price preview failed: $e');
       if (!mounted) return;
       final l10n = AppLocalizations.of(context);
-      setState(() => _error = friendlyErrorMessage(e, l10n));
+      setState(() {
+        _price = null;
+        _perPerson = null;
+        _breakdown = null;
+        _error = e is ContractViolation
+            ? l10n.priceContractError
+            : friendlyErrorMessage(e, l10n);
+      });
     }
   }
 
@@ -249,9 +301,15 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
           .showSnackBar(SnackBar(content: Text(l10n.selectSlot)));
       return;
     }
+    // F8: never POST without recorded policy acceptance.
+    if (!_policyAccepted) {
+      setState(() => _policyError = l10n.acceptPoliciesRequired);
+      return;
+    }
     setState(() {
       _submitting = true;
       _error = null;
+      _policyError = null;
     });
     final api = context.read<ApiClient>();
     try {
@@ -265,6 +323,10 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
           'start_time': fmtBookTime(start),
           'duration_minutes': _duration,
           'players': _players,
+          // C7: bookings created here come from the app channel.
+          'channel': 'app',
+          // F8: cancellation-policy acceptance is recorded server-side.
+          'policy_accepted': true,
         });
         bookingId = booking['id'] as int;
         priceRaw = booking['price'];
@@ -273,13 +335,14 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
         priceRaw = _price;
       }
       // Never fall back to 0: a zero-amount payment is a free booking. The
-      // server price is authoritative; `_price` is only a display string.
+      // server price is authoritative; a create response without a valid
+      // price is a contract violation, surfaced — never guessed.
       final amount = double.tryParse('${priceRaw ?? ''}');
       if (amount == null || amount <= 0) {
         if (mounted) {
           setState(() {
             _submitting = false;
-            _error = l10n.slotTaken;
+            _error = l10n.priceContractError;
           });
         }
         return;
@@ -319,7 +382,9 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
               !detail.contains('Exception')) {
             _error = detail;
           } else {
-            _error = l10n.slotTaken;
+            // Rejections surface through the friendly mapper — never a
+            // swallowed error or a misleading canned message.
+            _error = friendlyErrorMessage(e, l10n);
           }
         });
       }
@@ -406,6 +471,16 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
   }
 
   Widget _buildBody(AppLocalizations l10n) {
+    // I1–I3, I9: the wizard's business values come from the club config.
+    // Without a successfully loaded config the wizard must NOT proceed —
+    // it shows the blocking error instead of hardcoded values.
+    final cfg = context.watch<ClubConfigStore>().config;
+    if (cfg == null) {
+      return ErrorState(
+        message: l10n.clubConfigError,
+        onRetry: () => context.read<ClubConfigStore>().load(),
+      );
+    }
     switch (_step) {
       case 0:
         return BookingWhenStep(
@@ -418,6 +493,10 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
           starts: _starts,
           loadingStarts: _loadingStarts,
           totalCourts: _bookableCourts,
+          durations: cfg.bookingDurations,
+          playerChoices: cfg.playerChoices,
+          morningUntilHour: cfg.morningUntilHour,
+          afternoonUntilHour: cfg.afternoonUntilHour,
           onMonthChanged: _onMonthChanged,
           onDateSelected: _onDateSelected,
           onDurationSelected: _onDurationSelected,
@@ -451,7 +530,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
           },
         );
       case 2:
-        return _buildSummaryStep(l10n);
+        return _buildSummaryStep(l10n, cfg);
       default:
         return _buildDoneStep(l10n);
     }
@@ -469,18 +548,12 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
   }
 
   // ── Step 2: SUMMARY + CONFIRM ──────────────────────────────────────────
-  Widget _buildSummaryStep(AppLocalizations l10n) {
+  Widget _buildSummaryStep(AppLocalizations l10n, ClubConfig cfg) {
     final court = _court!;
     final theme = Theme.of(context);
-    // The server's `per_person` is authoritative; the division is only a
-    // fallback for a preview that answered before that field existed.
-    String? perPerson = _perPerson;
-    if (perPerson == null && _price != null) {
-      final total = double.tryParse(_price!);
-      if (total != null) {
-        perPerson = (total / _players).toStringAsFixed(2);
-      }
-    }
+    // The per-person share is server data (`per_person`); when the server did
+    // not send it, the line is simply absent — it is never divided here.
+    final perPerson = _perPerson;
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
@@ -509,7 +582,9 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                             ?.copyWith(fontSize: BookDim.sectionTitleSize)),
                     const Spacer(),
                     Text(
-                      _price == null ? l10n.loading : '\$$_price',
+                      _price == null
+                          ? l10n.loading
+                          : formatMoney(_price, cfg.currencySymbol),
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontSize: 24,
                         color: theme.colorScheme.primary,
@@ -525,7 +600,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                     child: Align(
                       alignment: Alignment.centerRight,
                       child: Text(
-                        '\$$perPerson ${l10n.perPerson}',
+                        '${formatMoney(perPerson, cfg.currencySymbol)} ${l10n.perPerson}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurface
                               .withValues(alpha: 0.7),
@@ -533,11 +608,55 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                       ),
                     ),
                   ),
+                // I10: the API's own price detail (bands / rate / players /
+                // hours) — shown verbatim. The preview contract guarantees
+                // it exists (see _quoteFrom), so it is always rendered.
+                if (_breakdown case final breakdown?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.priceBreakdown,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        for (final entry in breakdown.entries)
+                          _row(_breakdownLabel(l10n, entry.key),
+                              '${entry.value}'),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
+        // F8: the cancellation policy must be accepted before confirming.
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: _policyAccepted,
+          onChanged: (v) => setState(() => _policyAccepted = v ?? false),
+          title: Text(l10n.acceptPolicies),
+          subtitle: Text(
+            l10n.cancellationPolicies,
+            style: theme.textTheme.bodySmall,
+          ),
+        ),
+        if (_policyError != null)
+          Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.md),
+            child: Text(
+              _policyError!,
+              style: TextStyle(
+                  color: theme.colorScheme.error,
+                  fontSize: BookDim.bodySize),
+            ),
+          ),
+        const SizedBox(height: AppSpacing.xs),
         _errorBox(),
         Row(
           children: [
@@ -564,7 +683,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                   : Text(
                       _price == null
                           ? l10n.loading
-                          : '${l10n.confirm} · \$$_price',
+                          : '${l10n.confirm} · ${formatMoney(_price, cfg.currencySymbol)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: BookDim.buttonLabelSize),
@@ -574,6 +693,26 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
         ),
       ],
     );
+  }
+
+  /// I10: friendly label for the `breakdown` keys the API defines (bands,
+  /// rate, players, hours, total); unknown keys render as-is.
+  String _breakdownLabel(AppLocalizations l10n, String key) {
+    switch (key) {
+      case 'bands':
+      case 'band':
+        return l10n.breakdownBand;
+      case 'rate':
+        return l10n.breakdownRate;
+      case 'hours':
+        return l10n.breakdownHours;
+      case 'players':
+        return l10n.players;
+      case 'total':
+        return l10n.total;
+      default:
+        return key;
+    }
   }
 
   Widget _row(String label, String value) {

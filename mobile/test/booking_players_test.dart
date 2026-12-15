@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:padel_app/core/api_client.dart';
 import 'package:padel_app/core/l10n/app_localizations.dart';
+import 'package:padel_app/core/models/club_config.dart';
 import 'package:padel_app/features/booking/booking_wizard_screen.dart';
 import 'package:padel_app/features/booking/widgets/when_step.dart';
 import 'package:provider/provider.dart';
@@ -35,6 +36,12 @@ class _WhenStepHostState extends State<_WhenStepHost> {
         starts: const <Map<String, dynamic>>[],
         loadingStarts: false,
         totalCourts: 2,
+        // The club-config values the FakeApi fixture publishes — always
+        // passed in; the widgets carry no defaults on purpose.
+        durations: const [90, 120],
+        playerChoices: const [1, 2, 3, 4, 5, 6, 7, 8],
+        morningUntilHour: 12,
+        afternoonUntilHour: 18,
         onMonthChanged: (month) {},
         onDateSelected: (date) {},
         onDurationSelected: (minutes) {},
@@ -66,6 +73,13 @@ class _BookingFlowApi extends ApiClient {
   _BookingFlowApi(this.inner) : super(storage: inner.tokenStorage);
 
   final FakeApi inner;
+
+  /// When true, the summary's preview (every call after the per-court quote)
+  /// is served WITHOUT its `breakdown` — the contract violation the wizard
+  /// must surface instead of rendering a price.
+  bool omitBreakdownOnSecondPreview = false;
+
+  int _previewCalls = 0;
 
   @override
   Future<dynamic> get(String path, {Map<String, dynamic>? query}) async {
@@ -102,8 +116,24 @@ class _BookingFlowApi extends ApiClient {
   }
 
   @override
-  Future<dynamic> post(String path, {Object? data}) =>
-      inner.post(path, data: data);
+  Future<dynamic> post(String path, {Object? data}) {
+    if (path == '/bookings/preview/') {
+      _previewCalls += 1;
+      if (omitBreakdownOnSecondPreview && _previewCalls > 1) {
+        inner.previewBodies.add(
+          data is Map
+              ? data.map((k, v) => MapEntry<String, Object?>(k.toString(), v))
+              : <String, Object?>{},
+        );
+        return Future.value(<String, Object?>{
+          'price': '48.00',
+          'per_person': '12.00',
+          // NO `breakdown` — contract violation.
+        });
+      }
+    }
+    return inner.post(path, data: data);
+  }
 
   @override
   Future<dynamic> put(String path, {Object? data}) =>
@@ -181,8 +211,13 @@ void main() {
     final api = _BookingFlowApi(fake);
 
     await tester.pumpWidget(
-      Provider<ApiClient>.value(
-        value: api,
+      MultiProvider(
+        providers: [
+          Provider<ApiClient>.value(value: api),
+          ChangeNotifierProvider<ClubConfigStore>(
+            create: (_) => ClubConfigStore(fake)..load(),
+          ),
+        ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -243,8 +278,21 @@ void main() {
     expect(find.text(r'$48.00').hitTestable(), findsOneWidget);
     expect(find.text(r'$12.00 por persona').hitTestable(), findsOneWidget);
 
-    // Confirm creates the booking with the same player count.
+    // F8: confirm is gated on the cancellation-policy checkbox.
     final confirm = find.text(r'Confirmar · $48.00');
+    await tester.ensureVisible(confirm);
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Debes aceptar las políticas de cancelación'), findsOneWidget);
+    expect(fake.bookingCreateBodies, isEmpty);
+
+    final policy = find.byType(CheckboxListTile);
+    await tester.ensureVisible(policy);
+    await tester.tap(policy);
+    await tester.pumpAndSettle();
+
+    // Confirm creates the booking with the same player count.
     await tester.ensureVisible(confirm);
     await tester.tap(confirm);
     await tester.pumpAndSettle();
@@ -254,5 +302,66 @@ void main() {
     expect(fake.bookingCreateBodies.single['players'], 4);
     expect(fake.bookingCreateBodies.single['court'], 1);
     expect(fake.bookingCreateBodies.single['duration_minutes'], 90);
+    // F8/C7: policy acceptance and channel recorded in the payload.
+    expect(fake.bookingCreateBodies.single['policy_accepted'], isTrue);
+    expect(fake.bookingCreateBodies.single['channel'], 'app');
+  });
+
+  testWidgets('a preview without breakdown is a contract violation, not a price',
+      (tester) async {
+    useTallSurface(tester);
+    final fake = FakeApi();
+    final api = _BookingFlowApi(fake)..omitBreakdownOnSecondPreview = true;
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<ApiClient>.value(value: api),
+          ChangeNotifierProvider<ClubConfigStore>(
+            create: (_) => ClubConfigStore(fake)..load(),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('es'),
+          home: const BookingWizardScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // WHEN: pick 18:00, then the fixture court → the summary.
+    final slot = find.text('18:00');
+    await tester.ensureVisible(slot);
+    await tester.tap(slot);
+    await tester.pumpAndSettle();
+    final goCourts = find.text('Continuar');
+    await tester.ensureVisible(goCourts);
+    await tester.tap(goCourts);
+    await tester.pumpAndSettle();
+
+    final court = find.text('Cancha 1');
+    await tester.ensureVisible(court);
+    await tester.tap(court);
+    await tester.pumpAndSettle();
+    final goSummary = find.text('Continuar');
+    await tester.ensureVisible(goSummary);
+    await tester.tap(goSummary);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // THEN: the summary shows the explicit contract error and NO price —
+    // never a total computed without the server's breakdown.
+    expect(
+      find.text(
+        'El servidor no devolvió el detalle del precio — no se puede '
+        'continuar. Contacta al administrador.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(r'$48.00'), findsNothing);
+    expect(find.text('Detalle del precio'), findsNothing);
+    expect(fake.bookingCreateBodies, isEmpty);
   });
 }

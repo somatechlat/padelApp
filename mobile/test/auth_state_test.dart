@@ -36,6 +36,7 @@ void main() {
       lastName: 'Prueba',
       birthDate: '1995-04-12',
       skillLevelId: null,
+      consentVersion: '1.0',
     );
 
     // The API really received the registration (lower-cased email).

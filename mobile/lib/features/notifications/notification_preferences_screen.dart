@@ -7,25 +7,6 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/state_views.dart';
 import 'package:padel_app/core/l10n/app_localizations.dart';
 
-const _eventTypes = [
-  'booking_confirmed',
-  'booking_cancelled',
-  'booking_reminder',
-  'booking_modified',
-  'no_show_penalty',
-  'payment_success',
-  'payment_failed',
-  'transfer_confirmed',
-  'transfer_rejected',
-  'tournament_reminder',
-  'tournament_confirmed',
-  'tournament_registered',
-  'news_published',
-  'marketing',
-];
-
-const _channels = ['email', 'push', 'inapp'];
-
 class NotificationPreferencesScreen extends StatefulWidget {
   const NotificationPreferencesScreen({super.key});
 
@@ -40,6 +21,11 @@ class _NotificationPreferencesScreenState
   bool _loading = true;
   String? _error;
 
+  /// I8: EXACTLY the (event_type, channel) taxonomy the API returned — there
+  /// are no hardcoded fallback lists (rule: fail loudly, no silent defaults).
+  List<String> _eventTypes = const [];
+  List<String> _channels = const [];
+
   @override
   void initState() {
     super.initState();
@@ -50,23 +36,43 @@ class _NotificationPreferencesScreenState
     try {
       final data =
           await context.read<ApiClient>().get('/notifications/preferences/');
-      final prefs = data as List<dynamic>? ?? [];
+      // Contract: a list of {event_type, channel, enabled} rows. Anything
+      // else is a violation — surfaced as the explicit contract error.
+      if (data is! List) {
+        throw const ContractViolation('preferences not a list');
+      }
       final disabled = <String, Set<String>>{};
-      for (final p in prefs) {
-        final e = (p as Map)['event_type'] as String;
-        final c = p['channel'] as String;
-        if (p['enabled'] != true) {
+      final types = <String>[];
+      final channels = <String>[];
+      for (final p in data) {
+        if (p is! Map) {
+          throw const ContractViolation('preference row not an object');
+        }
+        final e = p['event_type'];
+        final c = p['channel'];
+        final enabled = p['enabled'];
+        if (e is! String ||
+            e.isEmpty ||
+            c is! String ||
+            c.isEmpty ||
+            enabled is! bool) {
+          throw const ContractViolation('preference row malformed');
+        }
+        if (!types.contains(e)) types.add(e);
+        if (!channels.contains(c)) channels.add(c);
+        if (!enabled) {
           disabled.putIfAbsent(e, () => {}).add(c);
         }
       }
       if (!mounted) return;
       setState(() {
         _disabled = disabled;
+        _eventTypes = types;
+        _channels = channels;
         _loading = false;
         _error = null;
       });
     } catch (e) {
-      debugPrint('NOTIF prefs load failed: $e');
       if (!mounted) return;
       final l10n = AppLocalizations.of(context);
       setState(() {
@@ -97,8 +103,10 @@ class _NotificationPreferencesScreenState
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppLocalizations.of(context).error)));
+        // Rejections surface through the friendly mapper — never swallowed.
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(friendlyErrorMessage(
+                e, AppLocalizations.of(context)))));
       }
     }
   }
@@ -166,10 +174,20 @@ class _NotificationPreferencesScreenState
 
   Widget _buildBody(AppLocalizations l10n) {
     if (_error != null) {
-      return ErrorState(onRetry: _load);
+      // The load failure (contract violation included) is shown verbatim —
+      // never an empty screen pretending nothing is configured.
+      return ErrorState(message: _error, onRetry: _load);
     }
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
+    }
+    if (_eventTypes.isEmpty) {
+      // A genuinely empty taxonomy (the API returned `[]`) is not a failure —
+      // there is simply nothing to configure.
+      return EmptyState(
+        icon: Icons.notifications_none,
+        title: l10n.noNotifications,
+      );
     }
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),

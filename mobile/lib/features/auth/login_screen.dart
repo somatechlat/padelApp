@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:padel_app/core/l10n/app_localizations.dart';
 import 'package:padel_app/core/friendly_error.dart';
 import 'package:padel_app/core/form_validation.dart';
+import 'package:padel_app/core/models/club_config.dart';
 import 'package:padel_app/core/widgets/password_field.dart';
 import '../../core/push_notification_service.dart';
 import 'auth_state.dart';
@@ -25,6 +26,10 @@ class _LoginScreenState extends State<LoginScreen> {
   final _password = TextEditingController();
   String? _emailError;
   String? _passwordError;
+
+  /// D1: RECORDARME — explicit opt-in to a session that never expires until
+  /// the user logs out. Unchecked keeps today's 7-day behaviour.
+  bool _rememberMe = false;
 
   @override
   void dispose() {
@@ -52,8 +57,19 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
+    // I5: the password policy is club config, not a literal. A missing config
+    // blocks the form with an explicit error — never a hardcoded minimum.
+    final config = context.read<ClubConfigStore>().config;
+    if (config == null) {
+      _toast(friendlyErrorMessage(const ClubConfigError(), l10n));
+      return;
+    }
     final emailErr = FormValidation.email(l10n, _email.text);
-    final passErr = FormValidation.password(l10n, _password.text);
+    final passErr = FormValidation.password(
+      l10n,
+      _password.text,
+      minLength: config.passwordMinLength,
+    );
     setState(() {
       _emailError = emailErr;
       _passwordError = passErr;
@@ -65,7 +81,11 @@ class _LoginScreenState extends State<LoginScreen> {
     final auth = context.read<AuthState>();
     final pushService = context.read<PushNotificationService>();
     final nav = Navigator.of(context);
-    await auth.login(_email.text.trim(), _password.text);
+    await auth.login(
+      _email.text.trim(),
+      _password.text,
+      rememberMe: _rememberMe,
+    );
     if (!mounted) return;
     if (auth.authenticated) {
       // Navigate first. Registering the FCM token is a network call to
@@ -128,7 +148,15 @@ class _LoginScreenState extends State<LoginScreen> {
             onChanged: (_) => setState(() => _passwordError = null),
             onSubmitted: (_) => _submit(),
           ),
-          const SizedBox(height: 12),
+          // D1: RECORDARME — session stays alive until an explicit logout.
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _rememberMe,
+            onChanged: (v) => setState(() => _rememberMe = v ?? false),
+            title: Text(l10n.rememberMe),
+          ),
+          const SizedBox(height: 4),
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(

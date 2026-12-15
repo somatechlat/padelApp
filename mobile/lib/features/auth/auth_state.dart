@@ -54,10 +54,32 @@ class AuthState extends ChangeNotifier {
         await loadMe();
         return;
       }
-    } catch (_) {
-      // Storage error — treat as not authenticated
+      // D1: an expired access token with a live refresh token (RECORDARME
+      // sessions) must not drop the user to the login screen.
+      final refresh = await _storage.read(SecureTokenStorage.refreshKey);
+      if (refresh != null && refresh.isNotEmpty) {
+        final refreshed = await _api.tryRefreshToken();
+        if (refreshed) {
+          _authenticated = true;
+          _initialized = true;
+          notifyListeners();
+          await loadMe();
+          return;
+        }
+      }
+    } catch (e) {
+      // Storage error or a rejected validation — surfaced on the login
+      // screen via `error(l10n)`, never swallowed.
+      _lastError = e;
     }
     _initialized = true;
+    notifyListeners();
+  }
+
+  /// Records a session-restore side failure (profile refresh) so the UI can
+  /// show it with `friendlyErrorMessage` instead of losing it.
+  void reportError(Object error) {
+    _lastError = error;
     notifyListeners();
   }
 
@@ -76,13 +98,24 @@ class AuthState extends ChangeNotifier {
     }
   }
 
-  Future<void> login(String email, String password) {
+  Future<void> login(String email, String password,
+      {bool rememberMe = false}) {
     return _run(() async {
       final data = await _api.post('/auth/login/', data: {
         'email': email.trim().toLowerCase(),
         'password': password,
+        // D1: with RECORDARME the API keeps the refresh token alive until
+        // logout; without it the current 7-day behaviour applies. The flag is
+        // part of the contract — a rejection surfaces as an error.
+        'remember_me': rememberMe,
       });
       await _saveSession(data);
+      // Client-side persistence of the choice (stored securely, cleared on
+      // logout together with the tokens).
+      await _storage.write(
+        SecureTokenStorage.rememberMeKey,
+        rememberMe ? '1' : '0',
+      );
     });
   }
 
@@ -93,6 +126,8 @@ class AuthState extends ChangeNotifier {
     required String lastName,
     required String birthDate,
     required int? skillLevelId,
+    int? categoryId,
+    required String consentVersion,
   }) {
     return _run(() async {
       await _api.post('/auth/register/', data: {
@@ -102,7 +137,11 @@ class AuthState extends ChangeNotifier {
         'last_name': lastName.trim(),
         'birth_date': birthDate,
         if (skillLevelId != null) 'skill_level': skillLevelId,
-        'consent_version': '1.0',
+        // A6: registration asks for CATEGORÍA too (shared tournament/league
+        // catalog). Sent only when the user picked one.
+        if (categoryId != null) 'category_id': categoryId,
+        // I11: consent version comes from the club config, never hardcoded.
+        'consent_version': consentVersion,
       });
     });
   }
@@ -149,7 +188,8 @@ class AuthState extends ChangeNotifier {
     final access = data['access'] as String?;
     final refresh = data['refresh'] as String?;
     if (access == null || access.isEmpty) {
-      throw Exception('Invalid login response: missing access token');
+      // Contract: every session answer carries an access token.
+      throw const ContractViolation('login response missing access token');
     }
     if (_storage is SecureTokenStorage) {
       await _storage.saveTokens(access: access, refresh: refresh ?? '');

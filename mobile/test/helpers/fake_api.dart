@@ -147,17 +147,28 @@ class FakeEvent {
     this.id = 1,
     this.titleEs = 'Quedada de prueba',
     this.startAt = '2026-10-01T18:00:00Z',
+    this.categories = const <FakeCategory>[],
+    this.omitCategories = false,
   });
 
   final int id;
   final String titleEs;
   final String startAt;
 
+  /// B2 contract rows: `{id, name}`. Empty = event without categories.
+  final List<FakeCategory> categories;
+
+  /// True to leave the `categories` key OUT of the payload entirely — a
+  /// contract violation the app must report, never paper over.
+  final bool omitCategories;
+
   Map<String, Object?> toJson() => <String, Object?>{
         'id': id,
         'title_es': titleEs,
         'title': titleEs,
         'start_at': startAt,
+        if (!omitCategories)
+          'categories': <Object?>[for (final c in categories) c.toJson()],
       };
 }
 
@@ -169,6 +180,8 @@ class FakeTournament {
     this.status = 'open',
     this.price = '0',
     this.capacity = 16,
+    this.categories = const <FakeCategory>[],
+    this.omitCategories = false,
   });
 
   final int id;
@@ -176,6 +189,13 @@ class FakeTournament {
   final String status;
   final String price;
   final int capacity;
+
+  /// B2 contract rows: `{id, name}`. Empty = tournament without categories
+  /// (the selector hides — per spec, not a fallback).
+  final List<FakeCategory> categories;
+
+  /// True to leave the `categories` key OUT — contract violation.
+  final bool omitCategories;
 
   Map<String, Object?> toJson() => <String, Object?>{
         'id': id,
@@ -187,12 +207,15 @@ class FakeTournament {
         'confirmed_count': 0,
         'start_date': '2026-11-01',
         'end_date': '2026-11-08',
+        if (!omitCategories)
+          'categories': <Object?>[for (final c in categories) c.toJson()],
       };
 }
 
-/// Typed fake tournament category for `GET /tournament-categories/`.
-class FakeTournamentCategory {
-  const FakeTournamentCategory({this.id = 1, this.name = 'Primera A'});
+/// Typed fake category row (`{id, name}`) for the shared catalog
+/// (`GET /categories/`) and for event `categories` payloads.
+class FakeCategory {
+  const FakeCategory({this.id = 1, this.name = 'Primera A'});
 
   final int id;
   final String name;
@@ -200,6 +223,55 @@ class FakeTournamentCategory {
   Map<String, Object?> toJson() => <String, Object?>{
         'id': id,
         'name': name,
+      };
+}
+
+/// Typed fake feed card for `GET /feed/` (B3 contract).
+class FakeFeedItem {
+  const FakeFeedItem({
+    this.kind = 'event',
+    this.id = 1,
+    this.title = 'Quedada de prueba',
+    this.summary = '',
+    this.image = '',
+    this.date = '2026-10-01',
+    this.startTime = '18:00',
+    this.endTime = '20:00',
+    this.spotsLeft,
+    this.capacity,
+    this.soldOut = false,
+    this.detailType = 'event',
+    this.detailId = 1,
+  });
+
+  final String kind;
+  final int id;
+  final String title;
+  final String summary;
+  final String image;
+  final String date;
+  final String startTime;
+  final String endTime;
+  final int? spotsLeft;
+  final int? capacity;
+  final bool soldOut;
+  final String detailType;
+  final int detailId;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'kind': kind,
+        'id': id,
+        'title': title,
+        'summary': summary,
+        'image': image,
+        'date': date,
+        'start_time': startTime,
+        'end_time': endTime,
+        'spots_left': spotsLeft,
+        'capacity': capacity,
+        'sold_out': soldOut,
+        'detail_type': detailType,
+        'detail_id': detailId,
       };
 }
 
@@ -235,7 +307,87 @@ class FakeApi extends ApiClient {
   List<FakeBanner> banners = const <FakeBanner>[];
   List<FakeEvent> events = const <FakeEvent>[];
   List<FakeTournament> tournaments = const <FakeTournament>[];
-  List<FakeTournamentCategory> tournamentCategories = const <FakeTournamentCategory>[];
+
+  /// Rows for `GET /categories/` — the shared catalog (single source).
+  List<FakeCategory> categories = const <FakeCategory>[];
+  List<FakeFeedItem> feed = const <FakeFeedItem>[];
+
+  /// Rows for `GET /notifications/` (F2 delete tests).
+  List<Map<String, Object?>> notifications = <Map<String, Object?>>[];
+
+  /// Rows for `GET /notifications/preferences/` — the API's own taxonomy
+  /// ({event_type, channel, enabled}); the real contract answers a bare list.
+  List<Map<String, Object?>> preferences = <Map<String, Object?>>[
+    <String, Object?>{
+      'event_type': 'booking_confirmed',
+      'channel': 'email',
+      'enabled': true,
+    },
+    <String, Object?>{
+      'event_type': 'booking_confirmed',
+      'channel': 'push',
+      'enabled': false,
+    },
+    <String, Object?>{
+      'event_type': 'news_published',
+      'channel': 'inapp',
+      'enabled': true,
+    },
+  ];
+
+  /// True to serve a WRONG-SHAPE preferences answer (not a list) — the app
+  /// must show the contract error instead of hardcoded fallback types.
+  bool preferencesMalformed = false;
+
+  /// Raw `config` block merged into the `GET /club/` answer (the malla
+  /// contract: booking_durations, slot_minutes, players, images, auth,
+  /// pricing, consent_version, languages, time_groups). The app FAILS LOUDLY
+  /// when this block is missing or malformed — inject that with
+  /// [configMissing] / [configMalformed].
+  Map<String, Object?> clubConfig = <String, Object?>{
+    'booking_durations': <Object?>[90, 120],
+    'slot_minutes': 30,
+    'players': <String, Object?>{'min': 1, 'max': 8},
+    'images': <String, Object?>{
+      'max_bytes': 5 * 1024 * 1024,
+      'max_px': 1920,
+      'quality': 85,
+    },
+    'auth': <String, Object?>{'password_min_length': 8, 'min_age': 18},
+    'pricing': <String, Object?>{'currency_symbol': r'$'},
+    'consent_version': '1.0',
+    'languages': <Object?>['es', 'en'],
+    'time_groups': <String, Object?>{'morning_until': 12, 'afternoon_until': 18},
+  };
+
+  /// True to omit the `config` block entirely (contract violation).
+  bool configMissing = false;
+
+  /// True to serve a MALFORMED `config` block (missing `time_groups`) — the
+  /// app must show the blocking config error, never substitute defaults.
+  bool configMalformed = false;
+
+  /// True to make `GET /feed/` answer 404 — the home slider must show its
+  /// explicit error state with retry, NOT fall back to another source.
+  bool feedMissing = false;
+
+  /// True to serve a WRONG-SHAPE `GET /feed/` answer — same loud failure.
+  bool feedMalformed = false;
+
+  /// True to make `GET /categories/` fail (404) — signup/registration must
+  /// fail visibly (there is no `/tournament-categories/` fallback anymore).
+  bool categoriesMissing = false;
+
+  /// True to serve a preview WITHOUT its `breakdown` — contract violation;
+  /// the app must show an error and never render that price.
+  bool previewWithoutBreakdown = false;
+
+  /// True to make `POST /auth/change-requests/` answer 404 — the form must
+  /// surface the error and must NOT try any alternate mount.
+  bool changeRequestsMissing = false;
+
+  /// True to make signups fail with `level_mismatch` (A4 flow).
+  bool levelMismatchOnSignup = false;
 
   /// When true every request fails with a connection-style [DioException],
   /// simulating the backend being unreachable.
@@ -260,6 +412,26 @@ class FakeApi extends ApiClient {
   /// Bodies posted to `POST /bookings/`, in order.
   final List<Map<String, Object?>> bookingCreateBodies = <Map<String, Object?>>[];
 
+  /// Bodies posted to `POST /auth/login/`, in order (D1 asserts remember_me).
+  final List<Map<String, Object?>> loginBodies = <Map<String, Object?>>[];
+
+  /// Bodies posted to `POST /auth/register/`, in order (A6 asserts category_id).
+  final List<Map<String, Object?>> registerBodies = <Map<String, Object?>>[];
+
+  /// Bodies posted to the change-request endpoint, in order (A3).
+  final List<Map<String, Object?>> changeRequestBodies = <Map<String, Object?>>[];
+
+  /// Every path passed to `get`/`post`, in order — proves the app never
+  /// calls a removed fallback (e.g. `/tournament-categories/`,
+  /// `/change-requests/`, `/events/` as a feed source).
+  final List<String> requestedPaths = <String>[];
+
+  /// Ids deleted via `DELETE /notifications/<id>/`, in order (F2).
+  final List<Object?> deletedNotificationIds = <Object?>[];
+
+  /// Bodies posted to `POST /events/<id>/join/`, in order (B2 asserts category).
+  final List<Map<String, Object?>> eventJoinBodies = <Map<String, Object?>>[];
+
   /// True once `logout` has run.
   bool get loggedOut => logoutRefreshes.isNotEmpty;
 
@@ -267,11 +439,34 @@ class FakeApi extends ApiClient {
   @override
   Future<Object?> get(String path, {Map<String, dynamic>? query}) async {
     if (offline) _throwOffline(path);
+    requestedPaths.add(path);
     switch (path) {
       case '/auth/me/':
         return user.toJson();
       case '/club/':
-        return club.toJson();
+        return <String, Object?>{
+          ...club.toJson(),
+          if (!configMissing)
+            'config': configMalformed
+                ? <String, Object?>{
+                    for (final entry in clubConfig.entries)
+                      if (entry.key != 'time_groups') entry.key: entry.value,
+                  }
+                : clubConfig,
+        };
+      case '/feed/':
+        if (feedMissing) {
+          _throwApi(path, 404, 'not_found', 'No encontrado');
+        }
+        if (feedMalformed) {
+          // Wrong shape: the item is missing id/kind/title.
+          return <String, Object?>{
+            'results': <Object?>[<String, Object?>{'kind': 'event'}],
+          };
+        }
+        return <String, Object?>{
+          'results': <Object?>[for (final f in feed) f.toJson()],
+        };
       case '/banners/':
         return <String, Object?>{
           'results': <Object?>[for (final b in banners) b.toJson()],
@@ -284,9 +479,24 @@ class FakeApi extends ApiClient {
         return <String, Object?>{
           'results': <Object?>[for (final t in tournaments) t.toJson()],
         };
-      case '/tournament-categories/':
+      case '/notifications/preferences/':
+        // The contract is a bare list of rows. A wrong shape is exactly the
+        // silent-degradation trap this fake must be able to inject.
+        if (preferencesMalformed) {
+          return <String, Object?>{'results': <Object?>[]};
+        }
+        return <Object?>[for (final p in preferences) p];
+      case '/notifications/':
         return <String, Object?>{
-          'results': <Object?>[for (final c in tournamentCategories) c.toJson()],
+          'results': notifications,
+        };
+      case '/categories/':
+        // The single category source. Any failure fails the forms visibly.
+        if (categoriesMissing) {
+          _throwApi(path, 404, 'not_found', 'No encontrado');
+        }
+        return <String, Object?>{
+          'results': <Object?>[for (final c in categories) c.toJson()],
         };
       default:
         // Bookings, tournaments, notifications, news, courts… empty lists keep
@@ -298,11 +508,14 @@ class FakeApi extends ApiClient {
   @override
   Future<Object?> post(String path, {Object? data}) async {
     if (offline) _throwOffline(path);
+    requestedPaths.add(path);
     final Map<String, Object?> body = _asJsonMap(data);
     switch (path) {
       case '/auth/login/':
+        loginBodies.add(body);
         return _login(path, body);
       case '/auth/register/':
+        registerBodies.add(body);
         final String registered =
             (body['email'] as String? ?? '').trim().toLowerCase();
         registeredEmails.add(registered);
@@ -324,7 +537,20 @@ class FakeApi extends ApiClient {
         return <String, Object?>{'detail': 'Contrasena actualizada'};
       case '/bookings/preview/':
         previewBodies.add(body);
-        return <String, Object?>{'price': '48.00', 'per_person': '12.00'};
+        // Contract: `price` + `per_person` + `breakdown`. Withholding the
+        // breakdown ([previewWithoutBreakdown]) is a violation the app must
+        // surface — it may never render that price.
+        return <String, Object?>{
+          'price': '48.00',
+          'per_person': '12.00',
+          if (!previewWithoutBreakdown)
+            'breakdown': <String, Object?>{
+              'bands': 'Tarde',
+              'rate': '8.00',
+              'hours': 1.5,
+              'total': '48.00',
+            },
+        };
       case '/bookings/':
         bookingCreateBodies.add(body);
         return <String, Object?>{
@@ -335,6 +561,26 @@ class FakeApi extends ApiClient {
       default:
         if (RegExp(r'^/tournaments/\d+/register/$').hasMatch(path)) {
           tournamentRegisterBodies.add(body);
+          if (levelMismatchOnSignup) {
+            _throwApi(path, 400, 'level_mismatch', 'Nivel o categoria no valida');
+          }
+          return <String, Object?>{'id': 1, 'detail': 'ok'};
+        }
+        if (RegExp(r'^/events/\d+/join/$').hasMatch(path)) {
+          eventJoinBodies.add(body);
+          if (levelMismatchOnSignup) {
+            _throwApi(path, 400, 'level_mismatch', 'Nivel o categoria no valida');
+          }
+          return <String, Object?>{'id': 1, 'detail': 'ok'};
+        }
+        // A3: the single canonical mount. Any other path (e.g. the removed
+        // `/change-requests/` fallback) must 404 loudly — the app must never
+        // call it, and a 404 on the canonical path is a visible error.
+        if (path == '/auth/change-requests/') {
+          changeRequestBodies.add(body);
+          if (changeRequestsMissing) {
+            _throwApi(path, 404, 'not_found', 'No encontrado');
+          }
           return <String, Object?>{'id': 1, 'detail': 'ok'};
         }
         return <String, Object?>{'detail': 'ok'};
@@ -356,6 +602,11 @@ class FakeApi extends ApiClient {
   @override
   Future<Object?> delete(String path) async {
     if (offline) _throwOffline(path);
+    // F2: notifications can be deleted; the id is recorded for assertions.
+    final match = RegExp(r'^/notifications/([^/]+)/$').firstMatch(path);
+    if (match != null) {
+      deletedNotificationIds.add(match.group(1));
+    }
     return <String, Object?>{'detail': 'ok'};
   }
 

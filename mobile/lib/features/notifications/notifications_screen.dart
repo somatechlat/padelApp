@@ -103,8 +103,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       await context
           .read<ApiClient>()
           .post('/notifications/${notification['id']}/read/');
-    } catch (_) {
-      if (mounted) _load();
+    } catch (e) {
+      // Never swallowed: the optimistic row is rolled back to the server's
+      // truth and the reason is shown.
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e, l10n))));
+      _load();
     }
   }
 
@@ -120,10 +126,51 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _syncBadge();
     try {
       await context.read<ApiClient>().post('/notifications/read-all/');
-    } catch (_) {
-      // read-all is optional on older backends; local state already shows read.
+    } catch (e) {
+      // No "older backend" tolerance: a rejected read-all is surfaced and the
+      // list re-syncs to the server's truth below.
+      if (mounted) {
+        final l10n = AppLocalizations.of(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(friendlyErrorMessage(e, l10n))));
+      }
     }
     if (mounted) _load();
+  }
+
+  /// F2: the server-side delete shared by the swipe and the delete icon.
+  /// Returns true only when the API confirmed — a failed request must leave
+  /// the row where it is and tell the user why.
+  Future<bool> _confirmDelete(Map<String, dynamic> notification) async {
+    final l10n = AppLocalizations.of(context);
+    final id = notification['id'];
+    try {
+      await context.read<ApiClient>().delete('/notifications/$id/');
+      return true;
+    } catch (e) {
+      if (!mounted) return false;
+      final msg = e is Exception ? friendlyErrorMessage(e, l10n) : l10n.error;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(msg)));
+      return false;
+    }
+  }
+
+  void _removeLocal(Map<String, dynamic> notification) {
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _notifications?.removeWhere((n) => n['id'] == notification['id']);
+    });
+    _lastSeenCount = _unreadCount;
+    _syncBadge();
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.notificationDeleted)));
+  }
+
+  /// F2 delete icon: server first, list second.
+  Future<void> _delete(Map<String, dynamic> notification) async {
+    final ok = await _confirmDelete(notification);
+    if (ok && mounted) _removeLocal(notification);
   }
 
   void _handleTap(Map<String, dynamic> notification) {
@@ -195,7 +242,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           final read = n['read_at'] != null;
           return Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Card(
+            // F2: swipe-to-dismiss deletes the notification (server first,
+            // list after — see _delete).
+            child: Dismissible(
+              key: ValueKey<String>('notif-${n['id']}'),
+              direction: DismissDirection.endToStart,
+              // Server delete first: the row only leaves the list when the
+              // API confirmed it (a failed delete keeps it in place).
+              confirmDismiss: (_) => _confirmDelete(n),
+              onDismissed: (_) => _removeLocal(n),
+              background: Container(
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(right: AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.danger,
+                  borderRadius:
+                      BorderRadius.circular(AppSpacing.radiusCard),
+                ),
+                child: const Icon(Icons.delete_outline, color: Colors.white),
+              ),
+              child: Card(
               // Unread rows get a brand border so "new" is obvious at a glance.
               shape: read
                   ? null
@@ -303,17 +369,29 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 isThreeLine: true,
                 onTap: () => _handleTap(n),
                 onLongPress: read ? null : () => _markRead(n),
-                trailing: read
-                    ? null
-                    : IconButton(
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!read)
+                      IconButton(
                         icon: const Icon(Icons.done),
                         iconSize: 22,
                         tooltip: l10n.markRead,
                         onPressed: () => _markRead(n),
                       ),
+                    // F2: explicit delete alongside the swipe gesture.
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline),
+                      iconSize: 22,
+                      tooltip: l10n.deleteNotification,
+                      onPressed: () => _delete(n),
+                    ),
+                  ],
+                ),
               ),
             ),
-          );
+          ),
+        );
         },
       ),
     );

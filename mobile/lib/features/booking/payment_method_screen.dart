@@ -3,8 +3,11 @@ import 'package:padel_app/core/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
+import '../../core/format.dart';
 import '../../core/friendly_error.dart';
+import '../../core/models/club_config.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/state_views.dart';
 import 'transfer_proof_screen.dart';
 import 'widgets/booking_constants.dart';
 
@@ -44,6 +47,18 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    // Amounts render with the club's currency symbol from the config — a
+    // missing config is a blocking error, never a substitute symbol.
+    final cfg = context.watch<ClubConfigStore>().config;
+    if (cfg == null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.paymentMethod)),
+        body: ErrorState(
+          message: l10n.clubConfigError,
+          onRetry: () => context.read<ClubConfigStore>().load(),
+        ),
+      );
+    }
 
     return PopScope(
       // Backing out mid-request leaves the booking confirmed but unpaid with
@@ -125,7 +140,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                     ),
                   ),
                   Text(
-                    '\$${widget.amount}',
+                    formatMoney(widget.amount, cfg.currencySymbol),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           color: scheme.primary,
                           fontWeight: FontWeight.w700,

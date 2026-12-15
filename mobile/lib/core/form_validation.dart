@@ -12,10 +12,15 @@ class FormValidation {
     return null;
   }
 
-  static String? password(AppLocalizations l10n, String? value) {
+  /// I5: the minimum length is a club policy (`auth.password_min_length`),
+  /// not a literal — callers must pass it from `ClubConfig`. There is no
+  /// default on purpose: a missing config is a blocking error, not a value
+  /// to invent here.
+  static String? password(AppLocalizations l10n, String? value,
+      {required int minLength}) {
     final v = value ?? '';
     if (v.isEmpty) return l10n.passwordRequired;
-    if (v.length < 8) return l10n.passwordTooShort;
+    if (v.length < minLength) return l10n.passwordTooShortMin(minLength);
     return null;
   }
 

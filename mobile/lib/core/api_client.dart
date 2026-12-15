@@ -138,6 +138,10 @@ class ApiClient {
   final TokenStorage _storage;
   final String Function()? _languageCode;
 
+  /// Public entry point for an explicit token refresh (D1 session handling:
+  /// an expired access token with a live refresh token must keep the session).
+  Future<bool> tryRefreshToken() => _tryRefresh();
+
   Future<bool> _tryRefresh() async {
     final refresh = await _storage.read(SecureTokenStorage.refreshKey);
     if (refresh == null || refresh.isEmpty) return false;

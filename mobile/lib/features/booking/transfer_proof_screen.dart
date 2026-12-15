@@ -7,8 +7,12 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
+import '../../core/format.dart';
+import '../../core/friendly_error.dart';
+import '../../core/models/club_config.dart';
 import '../../core/models/club_info.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/state_views.dart';
 import 'widgets/booking_constants.dart';
 
 class TransferProofScreen extends StatefulWidget {
@@ -65,22 +69,33 @@ class _TransferProofScreenState extends State<TransferProofScreen> {
 
   Future<void> _pickImage(ImageSource source) async {
     final l10n = AppLocalizations.of(context);
+    // I8: upload limits come from the club config (admin), not literals. A
+    // missing config blocks the upload with an explicit error.
+    final cfg = context.read<ClubConfigStore>().config;
+    if (cfg == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(friendlyErrorMessage(const ClubConfigError(), l10n))),
+      );
+      return;
+    }
     final picker = ImagePicker();
     try {
       final picked = await picker.pickImage(
         source: source,
-        maxWidth: 1920,
-        maxHeight: 1920,
-        imageQuality: 85,
+        maxWidth: cfg.imageMaxPx.toDouble(),
+        maxHeight: cfg.imageMaxPx.toDouble(),
+        imageQuality: cfg.imageQuality,
       );
       if (picked == null) return;
 
       final file = File(picked.path);
       final size = await file.length();
-      if (size > 5 * 1024 * 1024) {
+      if (size > cfg.imageMaxBytes) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.imageTooLarge)),
+            SnackBar(
+              content: Text(l10n.imageTooLargeMax(cfg.imageMaxBytes ~/ (1024 * 1024))),
+            ),
           );
         }
         return;
@@ -153,6 +168,18 @@ class _TransferProofScreenState extends State<TransferProofScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    // Amounts render with the club's currency symbol from the config — a
+    // missing config is a blocking error, never a substitute symbol.
+    final cfg = context.watch<ClubConfigStore>().config;
+    if (cfg == null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.transferInstructions)),
+        body: ErrorState(
+          message: l10n.clubConfigError,
+          onRetry: () => context.read<ClubConfigStore>().load(),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.transferInstructions)),
@@ -238,6 +265,9 @@ class _BankDetailsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = club;
+    // Unreachable without config: the screen blocks first (see its build).
+    final cfg = context.watch<ClubConfigStore>().config;
+    if (cfg == null) return const SizedBox.shrink();
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -281,7 +311,7 @@ class _BankDetailsCard extends StatelessWidget {
                 Text(l10n.transferAmount,
                     style: Theme.of(context).textTheme.bodyMedium),
                 Text(
-                  '\$$amount',
+                  formatMoney(amount, cfg.currencySymbol),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: scheme.primary,
                         fontWeight: FontWeight.w700,

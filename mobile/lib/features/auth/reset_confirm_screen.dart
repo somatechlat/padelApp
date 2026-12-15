@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:padel_app/core/l10n/app_localizations.dart';
 import 'package:padel_app/core/form_validation.dart';
 import 'package:padel_app/core/friendly_error.dart';
+import 'package:padel_app/core/models/club_config.dart';
 import 'package:padel_app/core/widgets/password_field.dart';
 import 'auth_state.dart';
 import 'widgets/auth_scaffold.dart';
@@ -35,8 +36,21 @@ class _ResetConfirmScreenState extends State<ResetConfirmScreen> {
 
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
+    // I5: password policy from the club config — a missing config blocks the
+    // form with an explicit error, never a hardcoded minimum.
+    final config = context.read<ClubConfigStore>().config;
+    if (config == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(friendlyErrorMessage(const ClubConfigError(), l10n))),
+      );
+      return;
+    }
     final codeErr = FormValidation.code(l10n, _code.text);
-    final passErr = FormValidation.password(l10n, _password.text);
+    final passErr = FormValidation.password(
+      l10n,
+      _password.text,
+      minLength: config.passwordMinLength,
+    );
     String? confirmErr;
     if (_confirm.text.isEmpty) {
       confirmErr = l10n.fieldRequiredNamed(l10n.confirmPassword);

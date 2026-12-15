@@ -5,9 +5,29 @@ import 'package:dio/dio.dart';
 
 import 'l10n/app_localizations.dart';
 
+import 'category_catalog.dart';
+import 'models/club_config.dart';
+
+/// Thrown when the API answers with a payload that does not honor the
+/// contract (missing required key, wrong shape). The UI shows the explicit
+/// contract message — it never patches the hole with client-side values.
+class ContractViolation implements Exception {
+  const ContractViolation([this.reason = '']);
+
+  final String reason;
+
+  @override
+  String toString() => 'ContractViolation($reason)';
+}
+
 /// Maps raw exceptions to short, localized UI copy.
 /// Never returns stack traces or `Exception: ...` dumps.
 String friendlyErrorMessage(Object error, AppLocalizations l10n) {
+  // Broken backend contracts surface as their own explicit messages — the
+  // app fails loudly instead of degrading to hardcoded defaults.
+  if (error is ClubConfigError) return l10n.clubConfigError;
+  if (error is CategoryCatalogError) return l10n.categoriesLoadError;
+  if (error is ContractViolation) return l10n.apiContractError;
   if (error is DioException) {
     if (_isNetworkError(error)) {
       return l10n.networkError;

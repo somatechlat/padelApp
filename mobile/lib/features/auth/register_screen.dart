@@ -6,6 +6,8 @@ import 'package:padel_app/core/friendly_error.dart';
 import 'package:padel_app/core/form_validation.dart';
 import 'package:padel_app/core/widgets/password_field.dart';
 import '../../core/api_client.dart';
+import '../../core/category_catalog.dart';
+import '../../core/models/club_config.dart';
 import 'auth_state.dart';
 import 'reset_screen.dart';
 import 'verify_screen.dart';
@@ -26,6 +28,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   DateTime? _birthDate;
   int? _skillLevelId;
   List<Map<String, dynamic>> _skillLevels = [];
+  int? _categoryId;
+  List<Map<String, dynamic>> _categories = [];
+  Object? _categoriesError;
+  Object? _skillLevelsError;
   bool _accepted = false;
   String? _firstNameError;
   String? _lastNameError;
@@ -36,9 +42,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void initState() {
     super.initState();
     _loadSkillLevels();
+    _loadCategories();
   }
 
-  /// Combo-box options come from the API so admins can edit them.
+  /// A6: the shared CATEGORÍA catalog (same one tournaments and leagues use).
+  /// Single source `GET /categories/` — a failed fetch is a VISIBLE error with
+  /// retry and blocks the form. The selector is never silently hidden.
+  Future<void> _loadCategories() async {
+    final api = context.read<ApiClient>();
+    try {
+      final categories = await fetchCategories(api);
+      if (!mounted) return;
+      setState(() {
+        _categories = categories;
+        _categoriesError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _categories = [];
+        _categoriesError = e;
+      });
+    }
+  }
+
+  /// Combo-box options come from the API so admins can edit them. A failed
+  /// fetch fails visibly (error + retry) — the form never proceeds without
+  /// the level selector.
   Future<void> _loadSkillLevels() async {
     try {
       final data = await context.read<ApiClient>().get('/auth/skill-levels/');
@@ -49,12 +79,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
           for (final item in (list as List<dynamic>? ?? []))
             Map<String, dynamic>.from(item as Map),
         ];
+        _skillLevelsError = null;
         if (_skillLevelId == null && _skillLevels.isNotEmpty) {
           _skillLevelId = _skillLevels.first['id'] as int?;
         }
       });
     } catch (e) {
-      debugPrint('SKILL LEVELS load failed: $e');
+      if (!mounted) return;
+      setState(() {
+        _skillLevels = [];
+        _skillLevelsError = e;
+      });
     }
   }
 
@@ -87,12 +122,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
+    // I5/I7/I11: the password policy, minimum age and consent version are
+    // club config — a missing config blocks the form with an explicit error.
+    final config = context.read<ClubConfigStore>().config;
+    if (config == null) {
+      _toast(friendlyErrorMessage(const ClubConfigError(), l10n));
+      return;
+    }
+    // A6: the level and category selectors come from the API. When either
+    // catalog failed to load the form fails visibly — it never registers an
+    // account without the fields the malla requires.
+    if (_skillLevelsError != null || _categoriesError != null) {
+      _toast(friendlyErrorMessage(
+        _skillLevelsError ?? _categoriesError!,
+        l10n,
+      ));
+      return;
+    }
     final firstErr =
         FormValidation.name(l10n, _firstName.text, label: l10n.firstName);
     final lastErr =
         FormValidation.name(l10n, _lastName.text, label: l10n.lastName);
     final emailErr = FormValidation.email(l10n, _email.text);
-    final passErr = FormValidation.password(l10n, _password.text);
+    // I5: the password policy comes from the club config, not a literal.
+    final passErr = FormValidation.password(
+      l10n,
+      _password.text,
+      minLength: config.passwordMinLength,
+    );
     setState(() {
       _firstNameError = firstErr;
       _lastNameError = lastErr;
@@ -113,14 +170,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _toast(l10n.birthDateRequired);
       return;
     }
+    // I7: minimum age is the club's `auth.min_age` policy.
+    final d = _birthDate!;
+    final today = DateTime.now();
+    var age = today.year - d.year;
+    if (today.month < d.month ||
+        (today.month == d.month && today.day < d.day)) {
+      age--;
+    }
+    if (age < config.minAge) {
+      _toast(l10n.ageNotAllowed(config.minAge));
+      return;
+    }
+    // A6: with a published catalog, choosing a CATEGORÍA is mandatory.
+    if (_categories.isNotEmpty && _categoryId == null) {
+      _toast(l10n.tournamentCategoryRequired);
+      return;
+    }
     if (!_accepted) {
       _toast(l10n.acceptTermsRequired);
       return;
     }
-    final d = _birthDate!;
     final birth =
         '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
     final auth = context.read<AuthState>();
+    final consentVersion = config.consentVersion;
     await auth.register(
       email: _email.text,
       password: _password.text,
@@ -128,6 +202,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       lastName: _lastName.text,
       birthDate: birth,
       skillLevelId: _skillLevelId,
+      categoryId: _categoryId,
+      consentVersion: consentVersion,
     );
     if (!mounted) return;
     if (auth.hasError) {
@@ -241,28 +317,68 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          // Nivel de juego — combo box, options editable in admin
-          DropdownButtonFormField<int>(
-            initialValue: _skillLevelId,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: l10n.skillLevel,
-              prefixIcon: const Icon(Icons.sports_tennis_outlined),
-              border: const OutlineInputBorder(),
-            ),
-            items: [
-              for (final level in _skillLevels)
-                DropdownMenuItem<int>(
-                  value: level['id'] as int,
-                  child: Text(
-                    '${level['name']}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+          // Nivel de juego — combo box, options editable in admin. A failed
+          // catalog load fails visibly with retry (never an empty selector).
+          if (_skillLevelsError != null)
+            _FieldErrorBox(
+              message: friendlyErrorMessage(_skillLevelsError!, l10n),
+              onRetry: _loadSkillLevels,
+            )
+          else
+            DropdownButtonFormField<int>(
+              initialValue: _skillLevelId,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: l10n.skillLevel,
+                prefixIcon: const Icon(Icons.sports_tennis_outlined),
+                border: const OutlineInputBorder(),
+              ),
+              items: [
+                for (final level in _skillLevels)
+                  DropdownMenuItem<int>(
+                    value: level['id'] as int,
+                    child: Text(
+                      '${level['name']}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-            ],
-            onChanged: (v) => setState(() => _skillLevelId = v),
-          ),
+              ],
+              onChanged: (v) => setState(() => _skillLevelId = v),
+            ),
+          // A6: CATEGORÍA — shared catalog (torneos y ligas). Shown whenever
+          // the admin published categories; a failed `GET /categories/` is a
+          // visible blocking error with retry, never a hidden selector.
+          if (_categoriesError != null) ...[
+            const SizedBox(height: 16),
+            _FieldErrorBox(
+              message: friendlyErrorMessage(_categoriesError!, l10n),
+              onRetry: _loadCategories,
+            ),
+          ] else if (_categories.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            DropdownButtonFormField<int>(
+              initialValue: _categoryId,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: l10n.categoryLabel,
+                prefixIcon: const Icon(Icons.emoji_events_outlined),
+                border: const OutlineInputBorder(),
+              ),
+              items: [
+                for (final category in _categories)
+                  DropdownMenuItem<int>(
+                    value: (category['id'] as num?)?.toInt(),
+                    child: Text(
+                      '${category['name']}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _categoryId = v),
+            ),
+          ],
           const SizedBox(height: 16),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
@@ -302,6 +418,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     )
                   : Text(l10n.registerButton),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Inline error + retry for a catalog that failed to load: the form must
+/// fail visibly (rule: no silent degradation), with the only useful action.
+class _FieldErrorBox extends StatelessWidget {
+  const _FieldErrorBox({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: scheme.error),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(message, style: TextStyle(color: scheme.error, fontSize: 14)),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: onRetry,
+            child: Text(AppLocalizations.of(context).retry),
           ),
         ],
       ),

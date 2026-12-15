@@ -25,6 +25,10 @@ class BookingWhenStep extends StatelessWidget {
     required this.onPlayersSelected,
     required this.onStartSelected,
     required this.onContinue,
+    required this.durations,
+    required this.playerChoices,
+    required this.morningUntilHour,
+    required this.afternoonUntilHour,
   });
 
   final AppLocalizations l10n;
@@ -35,6 +39,15 @@ class BookingWhenStep extends StatelessWidget {
   final Duration? start;
   final List<Map<String, dynamic>> starts;
   final bool loadingStarts;
+
+  /// I2/I3: durations and player counts come from the club config (admin →
+  /// `GET /api/club/`) — always passed in, never defaulted here.
+  final List<int> durations;
+  final List<int> playerChoices;
+
+  /// I9: morning/afternoon cutoffs for the slot grid (club `time_groups`).
+  final int morningUntilHour;
+  final int afternoonUntilHour;
 
   /// Active courts in the club, for the availability meter on each slot.
   final int totalCourts;
@@ -77,6 +90,7 @@ class BookingWhenStep extends StatelessWidget {
         _DurationRow(
           l10n: l10n,
           duration: duration,
+          durations: durations,
           onDurationSelected: onDurationSelected,
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -89,6 +103,7 @@ class BookingWhenStep extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         _PlayersRow(
           players: players,
+          choices: playerChoices,
           onPlayersSelected: onPlayersSelected,
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -110,6 +125,8 @@ class BookingWhenStep extends StatelessWidget {
             selectedStart: start,
             onStartSelected: onStartSelected,
             totalCourts: totalCourts,
+            morningUntilHour: morningUntilHour,
+            afternoonUntilHour: afternoonUntilHour,
           ),
         const SizedBox(height: AppSpacing.xl),
         FilledButton(
@@ -126,22 +143,24 @@ class _DurationRow extends StatelessWidget {
   const _DurationRow({
     required this.l10n,
     required this.duration,
+    required this.durations,
     required this.onDurationSelected,
   });
 
   final AppLocalizations l10n;
   final int duration;
+  final List<int> durations;
   final ValueChanged<int> onDurationSelected;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        for (final d in kBookingDurations) ...[
+        for (final d in durations) ...[
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(
-                  right: d == kBookingDurations.first ? AppSpacing.sm : 0),
+                  right: d == durations.first ? AppSpacing.sm : 0),
               child: ChoiceChip(
                 label: SizedBox(
                   width: double.infinity,
@@ -167,10 +186,12 @@ class _DurationRow extends StatelessWidget {
 class _PlayersRow extends StatelessWidget {
   const _PlayersRow({
     required this.players,
+    required this.choices,
     required this.onPlayersSelected,
   });
 
   final int players;
+  final List<int> choices;
   final ValueChanged<int> onPlayersSelected;
 
   @override
@@ -181,7 +202,7 @@ class _PlayersRow extends StatelessWidget {
       spacing: AppSpacing.sm,
       runSpacing: AppSpacing.sm,
       children: [
-        for (final p in kBookingPlayers)
+        for (final p in choices)
           ChoiceChip(
             label: Text(
               '$p',

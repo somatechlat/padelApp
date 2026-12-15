@@ -17,6 +17,10 @@ class SecureTokenStorage implements TokenStorage {
   static const accessKey = 'jwt_access';
   static const refreshKey = 'jwt_refresh';
 
+  /// D1: '1' when the user ticked RECORDARME — the refresh token must then
+  /// survive until an explicit logout (server keeps it from expiring).
+  static const rememberMeKey = 'remember_me';
+
   final FlutterSecureStorage _storage;
 
   @override
@@ -39,6 +43,7 @@ class SecureTokenStorage implements TokenStorage {
   Future<void> clearTokens() async {
     await _storage.delete(key: SecureTokenStorage.accessKey);
     await _storage.delete(key: SecureTokenStorage.refreshKey);
+    await _storage.delete(key: SecureTokenStorage.rememberMeKey);
   }
 }
 
@@ -86,7 +91,8 @@ class FileTokenStorage implements TokenStorage {
   Future<void> clearTokens() async {
     final data = _load()
       ..remove(SecureTokenStorage.accessKey)
-      ..remove(SecureTokenStorage.refreshKey);
+      ..remove(SecureTokenStorage.refreshKey)
+      ..remove(SecureTokenStorage.rememberMeKey);
     _save(data);
   }
 }

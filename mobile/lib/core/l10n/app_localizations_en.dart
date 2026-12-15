@@ -901,4 +901,154 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get month_12 => 'Dec';
+
+  @override
+  String get homeFeedTitle => 'Events & news';
+
+  @override
+  String spotsLeft(int count) {
+    return '$count spots left';
+  }
+
+  @override
+  String get soldOut => 'Sold out';
+
+  @override
+  String get pricePerPerson => 'Price per person';
+
+  @override
+  String get priceBreakdown => 'Price breakdown';
+
+  @override
+  String get breakdownRate => 'Rate';
+
+  @override
+  String get breakdownHours => 'Hours';
+
+  @override
+  String get breakdownBand => 'Time band';
+
+  @override
+  String get rememberMe => 'Remember me';
+
+  @override
+  String get levelLabel => 'Level';
+
+  @override
+  String get categoryLabel => 'Category';
+
+  @override
+  String get notSet => 'Not set';
+
+  @override
+  String get requestChange => 'Request level/category change';
+
+  @override
+  String get changeRequestTitle => 'Request level/category change';
+
+  @override
+  String get changeRequestReason => 'Reason';
+
+  @override
+  String get changeRequestReasonHint =>
+      'Explain why you want to change your level or category';
+
+  @override
+  String get changeRequestSubmit => 'Send request';
+
+  @override
+  String get changeRequestSent =>
+      'Request sent. The administrator will review it.';
+
+  @override
+  String get changeRequestRequired => 'Enter the reason for your request';
+
+  @override
+  String get levelMismatchMessage =>
+      'You cannot sign up with your current level or category. If you think this is a mistake or you need an upgrade, contact the administrator.';
+
+  @override
+  String get acceptPolicies => 'I accept the cancellation policy';
+
+  @override
+  String get acceptPoliciesRequired =>
+      'You must accept the cancellation policy';
+
+  @override
+  String get cancellationPolicies => 'Cancellation policy';
+
+  @override
+  String get deleteNotification => 'Delete notification';
+
+  @override
+  String get notificationDeleted => 'Notification deleted';
+
+  @override
+  String get paymentStatus_captured => 'Paid';
+
+  @override
+  String get paymentStatus_pending => 'Pending';
+
+  @override
+  String get paymentStatus_failed => 'Failed';
+
+  @override
+  String get paymentStatus_refunded => 'Refunded';
+
+  @override
+  String get bookingChannel => 'Channel';
+
+  @override
+  String get channel_app => 'App';
+
+  @override
+  String get channel_whatsapp => 'WhatsApp';
+
+  @override
+  String get channel_llamada => 'Phone';
+
+  @override
+  String get channel_mostrador => 'Front desk';
+
+  @override
+  String get emojiInsert => 'Insert emoji';
+
+  @override
+  String passwordTooShortMin(int min) {
+    return 'Password must be at least $min characters';
+  }
+
+  @override
+  String imageTooLargeMax(num size) {
+    return 'The image exceeds the $size MB limit';
+  }
+
+  @override
+  String maxFileSizeMb(num size) {
+    return 'Maximum size: $size MB';
+  }
+
+  @override
+  String ageNotAllowed(int age) {
+    return 'You must be at least $age years old';
+  }
+
+  @override
+  String get clubConfigError =>
+      'Club configuration error — contact the administrator.';
+
+  @override
+  String get categoriesLoadError =>
+      'The club categories could not be loaded — contact the administrator.';
+
+  @override
+  String get apiContractError =>
+      'The server did not return the expected data — contact the administrator.';
+
+  @override
+  String get priceContractError =>
+      'The server did not return the price breakdown — cannot continue. Contact the administrator.';
+
+  @override
+  String get feedLoadError => 'Events and news could not be loaded.';
 }

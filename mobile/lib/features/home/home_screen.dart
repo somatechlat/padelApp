@@ -7,14 +7,16 @@ import '../../core/api_client.dart';
 import '../../core/locale_controller.dart';
 import '../../core/models/banner_item.dart';
 import '../../core/models/club_info.dart';
+import '../../core/models/feed_item.dart';
 import '../../core/theme/app_theme.dart';
 import '../auth/auth_state.dart';
+import '../events/event_detail_screen.dart';
+import '../events/news_detail_screen.dart';
 import 'widgets/banner_carousel.dart';
 import 'widgets/club_section.dart';
-import 'widgets/events_section.dart';
+import 'widgets/feed_slider.dart';
 import 'widgets/hero_banner.dart';
 import 'widgets/home_header.dart';
-import 'widgets/reserve_button.dart';
 
 /// Home layout order (do not regress):
 ///   1. LOGO (hero size) + notifications bell
@@ -33,11 +35,11 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   List<BannerItem> _banners = const [];
-  List<dynamic> _events = const [];
+  List<FeedItem> _feed = const [];
   ClubInfo? _club;
   bool _clubLoadFailed = false;
   bool _loadingClub = true;
-  bool _eventsLoadFailed = false;
+  bool _feedLoadFailed = false;
 
   @override
   void initState() {
@@ -46,28 +48,44 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadAll() async {
-    await Future.wait([_loadBanners(), _loadClub(), _loadEvents()]);
+    await Future.wait([_loadBanners(), _loadClub(), _loadFeed()]);
   }
 
-  Future<void> _loadEvents() async {
+  /// B3: ONE slider with everything, from `GET /api/feed/`.
+  ///
+  /// Single source — there is NO `/events/?category=quedada` fallback. A
+  /// missing endpoint or a wrong shape is a contract violation and the slider
+  /// shows its explicit error state with retry (never the old source).
+  Future<void> _loadFeed() async {
+    final api = context.read<ApiClient>();
     try {
-      final data = await context.read<ApiClient>().get(
-        '/events/',
-        query: {'category': 'quedada'},
-      );
-      final list = data is Map ? data['results'] : data;
+      final data = await api.get('/feed/');
       if (!mounted) return;
       setState(() {
-        _events = (list as List<dynamic>?) ?? const [];
-        _eventsLoadFailed = false;
+        _feed = FeedItem.listFrom(data);
+        _feedLoadFailed = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _events = const [];
-        _eventsLoadFailed = true;
+        _feed = const [];
+        _feedLoadFailed = true;
       });
     }
+  }
+
+  /// B8: tapping a slider card opens THAT item's detail screen.
+  void _openFeedItem(FeedItem item) {
+    final Widget screen = switch (item.detailKind) {
+      'news' => NewsDetailScreen(detailId: item.detailId),
+      'tournament' =>
+        EventDetailScreen(detailId: item.detailId, kind: 'tournament'),
+      _ => EventDetailScreen(
+          detailId: item.detailId,
+          kind: item.kind == 'league' ? 'league' : 'event',
+        ),
+    };
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 
   Future<void> _loadBanners() async {
@@ -156,28 +174,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              // ── 2. Hero greeting banner ──
+              // ── 2. G1: hero greeting + RESERVA AHORA are ONE tappable CTA ──
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
                       AppSpacing.md, AppSpacing.lg, AppSpacing.md, 0),
-                  child: HomeHeroBanner(l10n: l10n, userName: userName),
-                ),
-              ),
-              // ── 3. Events (quedadas) ──
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md, AppSpacing.lg, AppSpacing.md, 0),
-                  child: HomeEventsSection(
+                  child: HomeHeroBanner(
                     l10n: l10n,
-                    events: _events,
-                    loadFailed: _eventsLoadFailed,
-                    onRetry: _loadEvents,
+                    userName: userName,
+                    onReserve: _openBooking,
                   ),
                 ),
               ),
-              // ── 4. Banners (promos / events) ──
+              // ── 3. G2: club gallery (banners) directly below the CTA ──
               if (_banners.isNotEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
@@ -189,6 +198,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
+              // ── 4. Unified slider: quedadas, torneos, ligas, eventos, noticias ──
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md, AppSpacing.lg, AppSpacing.md, 0),
+                  child: HomeFeedSection(
+                    l10n: l10n,
+                    items: _feed,
+                    loadFailed: _feedLoadFailed,
+                    onRetry: _loadFeed,
+                    onOpen: _openFeedItem,
+                  ),
+                ),
+              ),
               // ── 5. Elegant club info (no court cards) ──
               SliverToBoxAdapter(
                 child: Padding(
@@ -202,14 +225,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     onRetry: _loadClub,
                     onOpen: _openExternal,
                   ),
-                ),
-              ),
-              // ── 6. One big reserve button ──
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md, AppSpacing.xl, AppSpacing.md, 0),
-                  child: HomeReserveButton(l10n: l10n, onPressed: _openBooking),
                 ),
               ),
               const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:padel_app/core/api_client.dart';
 import 'package:padel_app/core/locale_controller.dart';
 import 'package:padel_app/core/l10n/app_localizations.dart';
+import 'package:padel_app/core/models/club_config.dart';
 import 'package:padel_app/features/auth/auth_state.dart';
 import 'package:padel_app/features/home/home_screen.dart';
 import 'package:provider/provider.dart';
@@ -21,6 +22,9 @@ Widget buildHome(FakeApi api) {
       ChangeNotifierProvider<LocaleController>(
         create: (_) => LocaleController(storage: storage),
       ),
+      ChangeNotifierProvider<ClubConfigStore>(
+        create: (_) => ClubConfigStore(api)..load(),
+      ),
     ],
     child: const MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -32,32 +36,67 @@ Widget buildHome(FakeApi api) {
 }
 
 void main() {
-  testWidgets('home renders hero, events section and reserve CTA',
-      (tester) async {
+  testWidgets('home renders hero, feed slider and reserve CTA', (tester) async {
     final api = FakeApi()
       ..club = const FakeClub.empty()
       ..banners = const <FakeBanner>[]
-      ..events = const <FakeEvent>[];
+      ..feed = const <FakeFeedItem>[];
 
     await tester.pumpWidget(buildHome(api));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    // Hero + reserve CTA always present.
+    // Hero + reserve CTA always present (G1: one tappable CTA).
     expect(find.textContaining('RESERVA'), findsWidgets);
-    // Events section title always present, with the empty-state copy.
-    expect(find.text('Eventos'), findsWidgets);
+    // Unified feed section title always present, with the empty-state copy.
+    expect(find.text('Eventos y noticias'), findsWidgets);
     expect(
       find.text('Próximamente nuevas quedadas y eventos.'),
       findsOneWidget,
     );
-    // Empty banners → carousel hidden (no PageView).
+    // Empty banners + empty feed → carousel hidden (no PageView).
     expect(find.byType(PageView), findsNothing);
   });
 
-  testWidgets('home shows event card from fake /events/', (tester) async {
+  testWidgets('home shows feed card with spots left and sold-out badge',
+      (tester) async {
     final api = FakeApi()
       ..club = const FakeClub.empty()
+      ..feed = const [
+        FakeFeedItem(
+          id: 7,
+          title: 'Quedada de los jueves',
+          spotsLeft: 3,
+          capacity: 16,
+        ),
+        FakeFeedItem(
+          id: 8,
+          title: 'Torneo lleno',
+          kind: 'tournament',
+          soldOut: true,
+          spotsLeft: 0,
+          capacity: 16,
+        ),
+      ];
+
+    await tester.pumpWidget(buildHome(api));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Quedada de los jueves'), findsOneWidget);
+    // B5: spots left rendered.
+    expect(find.text('3 cupos restantes'), findsOneWidget);
+    // B6: SOLD OUT badge on the full item — slide the carousel to it.
+    await tester.drag(find.byType(PageView), const Offset(-420, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('AGOTADO'), findsOneWidget);
+  });
+
+  testWidgets('home shows feed error state when /feed/ fails (no fallback)',
+      (tester) async {
+    final api = FakeApi()
+      ..club = const FakeClub.empty()
+      ..feedMissing = true
       ..events = const <FakeEvent>[
         FakeEvent(id: 7, titleEs: 'Quedada de los jueves'),
       ];
@@ -66,7 +105,31 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Quedada de los jueves'), findsOneWidget);
+    // Explicit error state with retry — NOT the old `/events/` source: a
+    // missing feed endpoint fails loudly instead of degrading silently.
+    expect(
+      find.text('No se pudieron cargar los eventos y noticias.'),
+      findsOneWidget,
+    );
+    expect(find.text('Reintentar'), findsOneWidget);
+    expect(find.text('Quedada de los jueves'), findsNothing);
+    expect(api.requestedPaths, isNot(contains('/events/')));
+  });
+
+  testWidgets('home shows the same feed error state for a wrong-shape /feed/',
+      (tester) async {
+    final api = FakeApi()
+      ..club = const FakeClub.empty()
+      ..feedMalformed = true;
+
+    await tester.pumpWidget(buildHome(api));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(
+      find.text('No se pudieron cargar los eventos y noticias.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('home shows club contact card from fake /club/', (tester) async {

@@ -1837,6 +1837,270 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Dic'**
   String get month_12;
+
+  /// No description provided for @homeFeedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Eventos y noticias'**
+  String get homeFeedTitle;
+
+  /// No description provided for @spotsLeft.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} cupos restantes'**
+  String spotsLeft(int count);
+
+  /// No description provided for @soldOut.
+  ///
+  /// In es, this message translates to:
+  /// **'Agotado'**
+  String get soldOut;
+
+  /// No description provided for @pricePerPerson.
+  ///
+  /// In es, this message translates to:
+  /// **'Precio por persona'**
+  String get pricePerPerson;
+
+  /// No description provided for @priceBreakdown.
+  ///
+  /// In es, this message translates to:
+  /// **'Desglose del precio'**
+  String get priceBreakdown;
+
+  /// No description provided for @breakdownRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Tarifa'**
+  String get breakdownRate;
+
+  /// No description provided for @breakdownHours.
+  ///
+  /// In es, this message translates to:
+  /// **'Horas'**
+  String get breakdownHours;
+
+  /// No description provided for @breakdownBand.
+  ///
+  /// In es, this message translates to:
+  /// **'Franja horaria'**
+  String get breakdownBand;
+
+  /// No description provided for @rememberMe.
+  ///
+  /// In es, this message translates to:
+  /// **'Recordarme'**
+  String get rememberMe;
+
+  /// No description provided for @levelLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Nivel'**
+  String get levelLabel;
+
+  /// No description provided for @categoryLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Categoría'**
+  String get categoryLabel;
+
+  /// No description provided for @notSet.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin asignar'**
+  String get notSet;
+
+  /// No description provided for @requestChange.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitar cambio de nivel/categoría'**
+  String get requestChange;
+
+  /// No description provided for @changeRequestTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitar cambio de nivel/categoría'**
+  String get changeRequestTitle;
+
+  /// No description provided for @changeRequestReason.
+  ///
+  /// In es, this message translates to:
+  /// **'Motivo'**
+  String get changeRequestReason;
+
+  /// No description provided for @changeRequestReasonHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Explica por qué quieres cambiar tu nivel o categoría'**
+  String get changeRequestReasonHint;
+
+  /// No description provided for @changeRequestSubmit.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar solicitud'**
+  String get changeRequestSubmit;
+
+  /// No description provided for @changeRequestSent.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitud enviada. El administrador la revisará.'**
+  String get changeRequestSent;
+
+  /// No description provided for @changeRequestRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe el motivo de tu solicitud'**
+  String get changeRequestRequired;
+
+  /// No description provided for @levelMismatchMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'No puedes inscribirte con tu nivel o categoría actual. Si crees que es un error o necesitas un upgrade, contacta al administrador.'**
+  String get levelMismatchMessage;
+
+  /// No description provided for @acceptPolicies.
+  ///
+  /// In es, this message translates to:
+  /// **'Acepto las políticas de cancelación'**
+  String get acceptPolicies;
+
+  /// No description provided for @acceptPoliciesRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Debes aceptar las políticas de cancelación'**
+  String get acceptPoliciesRequired;
+
+  /// No description provided for @cancellationPolicies.
+  ///
+  /// In es, this message translates to:
+  /// **'Políticas de cancelación'**
+  String get cancellationPolicies;
+
+  /// No description provided for @deleteNotification.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar notificación'**
+  String get deleteNotification;
+
+  /// No description provided for @notificationDeleted.
+  ///
+  /// In es, this message translates to:
+  /// **'Notificación eliminada'**
+  String get notificationDeleted;
+
+  /// No description provided for @paymentStatus_captured.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagado'**
+  String get paymentStatus_captured;
+
+  /// No description provided for @paymentStatus_pending.
+  ///
+  /// In es, this message translates to:
+  /// **'Pendiente'**
+  String get paymentStatus_pending;
+
+  /// No description provided for @paymentStatus_failed.
+  ///
+  /// In es, this message translates to:
+  /// **'Fallido'**
+  String get paymentStatus_failed;
+
+  /// No description provided for @paymentStatus_refunded.
+  ///
+  /// In es, this message translates to:
+  /// **'Reembolsado'**
+  String get paymentStatus_refunded;
+
+  /// No description provided for @bookingChannel.
+  ///
+  /// In es, this message translates to:
+  /// **'Canal'**
+  String get bookingChannel;
+
+  /// No description provided for @channel_app.
+  ///
+  /// In es, this message translates to:
+  /// **'App'**
+  String get channel_app;
+
+  /// No description provided for @channel_whatsapp.
+  ///
+  /// In es, this message translates to:
+  /// **'WhatsApp'**
+  String get channel_whatsapp;
+
+  /// No description provided for @channel_llamada.
+  ///
+  /// In es, this message translates to:
+  /// **'Llamada'**
+  String get channel_llamada;
+
+  /// No description provided for @channel_mostrador.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrador'**
+  String get channel_mostrador;
+
+  /// No description provided for @emojiInsert.
+  ///
+  /// In es, this message translates to:
+  /// **'Insertar emoji'**
+  String get emojiInsert;
+
+  /// No description provided for @passwordTooShortMin.
+  ///
+  /// In es, this message translates to:
+  /// **'La contraseña debe tener al menos {min} caracteres'**
+  String passwordTooShortMin(int min);
+
+  /// No description provided for @imageTooLargeMax.
+  ///
+  /// In es, this message translates to:
+  /// **'La imagen excede el máximo de {size} MB'**
+  String imageTooLargeMax(num size);
+
+  /// No description provided for @maxFileSizeMb.
+  ///
+  /// In es, this message translates to:
+  /// **'Tamaño máximo: {size} MB'**
+  String maxFileSizeMb(num size);
+
+  /// No description provided for @ageNotAllowed.
+  ///
+  /// In es, this message translates to:
+  /// **'Debes tener al menos {age} años'**
+  String ageNotAllowed(int age);
+
+  /// No description provided for @clubConfigError.
+  ///
+  /// In es, this message translates to:
+  /// **'Error de configuración del club — contacta al administrador.'**
+  String get clubConfigError;
+
+  /// No description provided for @categoriesLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar las categorías del club — contacta al administrador.'**
+  String get categoriesLoadError;
+
+  /// No description provided for @apiContractError.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor no devolvió los datos esperados — contacta al administrador.'**
+  String get apiContractError;
+
+  /// No description provided for @priceContractError.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor no devolvió el detalle del precio — no se puede continuar. Contacta al administrador.'**
+  String get priceContractError;
+
+  /// No description provided for @feedLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar los eventos y noticias.'**
+  String get feedLoadError;
 }
 
 class _AppLocalizationsDelegate

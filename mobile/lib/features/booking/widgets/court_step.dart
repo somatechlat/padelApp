@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:padel_app/core/l10n/app_localizations.dart';
+import 'package:provider/provider.dart';
 
+import '../../../core/format.dart';
+import '../../../core/models/club_config.dart';
 import '../../../core/theme/app_theme.dart';
 import 'booking_constants.dart';
 
@@ -210,8 +213,11 @@ class _PriceTag extends StatelessWidget {
         child: CircularProgressIndicator(strokeWidth: 2),
       );
     }
+    // Unreachable without config: the wizard blocks first (see its build).
+    final cfg = context.watch<ClubConfigStore>().config;
+    if (cfg == null) return const SizedBox.shrink();
     return Text(
-      '\$$price',
+      formatMoney(price, cfg.currencySymbol),
       textAlign: TextAlign.end,
       style: TextStyle(
         fontSize: BookDim.courtTitleSize,

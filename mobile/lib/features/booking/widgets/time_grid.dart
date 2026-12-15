@@ -24,6 +24,8 @@ class BookingTimeGrid extends StatelessWidget {
     required this.selectedStart,
     required this.onStartSelected,
     this.totalCourts = 0,
+    required this.morningUntilHour,
+    required this.afternoonUntilHour,
   });
 
   final AppLocalizations l10n;
@@ -34,6 +36,11 @@ class BookingTimeGrid extends StatelessWidget {
   /// Active courts in the club — the denominator of the availability meter.
   /// 0 while unknown, which hides the meter instead of guessing.
   final int totalCourts;
+
+  /// I9: the morning/afternoon/evening cutoffs come from the club config
+  /// (`time_groups`, or thirds of the club hours) — not from literals here.
+  final int morningUntilHour;
+  final int afternoonUntilHour;
 
   String _groupLabel(String key) {
     switch (key) {
@@ -68,9 +75,9 @@ class BookingTimeGrid extends StatelessWidget {
     for (final s in starts) {
       final start = '${s['start']}';
       final hour = int.tryParse(start.split(':').first) ?? 0;
-      if (hour < 12) {
+      if (hour < morningUntilHour) {
         groups[_kMorning]!.add(s);
-      } else if (hour < 18) {
+      } else if (hour < afternoonUntilHour) {
         groups[_kAfternoon]!.add(s);
       } else {
         groups[_kEvening]!.add(s);

@@ -345,5 +345,84 @@
   "month_9": "Sep",
   "month_10": "Oct",
   "month_11": "Nov",
-  "month_12": "Dic"
+  "month_12": "Dic",
+  "homeFeedTitle": "Eventos y noticias",
+  "spotsLeft": "{count} cupos restantes",
+  "@spotsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "soldOut": "Agotado",
+  "pricePerPerson": "Precio por persona",
+  "priceBreakdown": "Desglose del precio",
+  "breakdownRate": "Tarifa",
+  "breakdownHours": "Horas",
+  "breakdownBand": "Franja horaria",
+  "rememberMe": "Recordarme",
+  "levelLabel": "Nivel",
+  "categoryLabel": "Categoría",
+  "notSet": "Sin asignar",
+  "requestChange": "Solicitar cambio de nivel/categoría",
+  "changeRequestTitle": "Solicitar cambio de nivel/categoría",
+  "changeRequestReason": "Motivo",
+  "changeRequestReasonHint": "Explica por qué quieres cambiar tu nivel o categoría",
+  "changeRequestSubmit": "Enviar solicitud",
+  "changeRequestSent": "Solicitud enviada. El administrador la revisará.",
+  "changeRequestRequired": "Escribe el motivo de tu solicitud",
+  "levelMismatchMessage": "No puedes inscribirte con tu nivel o categoría actual. Si crees que es un error o necesitas un upgrade, contacta al administrador.",
+  "acceptPolicies": "Acepto las políticas de cancelación",
+  "acceptPoliciesRequired": "Debes aceptar las políticas de cancelación",
+  "cancellationPolicies": "Políticas de cancelación",
+  "deleteNotification": "Eliminar notificación",
+  "notificationDeleted": "Notificación eliminada",
+  "paymentStatus_captured": "Pagado",
+  "paymentStatus_pending": "Pendiente",
+  "paymentStatus_failed": "Fallido",
+  "paymentStatus_refunded": "Reembolsado",
+  "bookingChannel": "Canal",
+  "channel_app": "App",
+  "channel_whatsapp": "WhatsApp",
+  "channel_llamada": "Llamada",
+  "channel_mostrador": "Mostrador",
+  "emojiInsert": "Insertar emoji",
+  "passwordTooShortMin": "La contraseña debe tener al menos {min} caracteres",
+  "@passwordTooShortMin": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "imageTooLargeMax": "La imagen excede el máximo de {size} MB",
+  "@imageTooLargeMax": {
+    "placeholders": {
+      "size": {
+        "type": "num"
+      }
+    }
+  },
+  "maxFileSizeMb": "Tamaño máximo: {size} MB",
+  "@maxFileSizeMb": {
+    "placeholders": {
+      "size": {
+        "type": "num"
+      }
+    }
+  },
+  "ageNotAllowed": "Debes tener al menos {age} años",
+  "@ageNotAllowed": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "clubConfigError": "Error de configuración del club — contacta al administrador.",
+  "categoriesLoadError": "No se pudieron cargar las categorías del club — contacta al administrador.",
+  "apiContractError": "El servidor no devolvió los datos esperados — contacta al administrador.",
+  "priceContractError": "El servidor no devolvió el detalle del precio — no se puede continuar. Contacta al administrador.",
+  "feedLoadError": "No se pudieron cargar los eventos y noticias."
 }
