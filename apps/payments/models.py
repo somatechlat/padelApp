@@ -11,7 +11,9 @@ class Payment(models.Model):
         PENDING = "pending", "Pendiente"
         AUTHORIZED = "authorized", "Autorizado"
         PENDING_TRANSFER = "pending_transfer", "Pendiente de transferencia"
-        CAPTURED = "captured", "Capturado"
+        # E3: a captured payment must read PAGADO everywhere it is shown —
+        # admin panel, dashboard, reports and the app.
+        CAPTURED = "captured", "PAGADO"
         REFUNDED = "refunded", "Reembolsado"
         FAILED = "failed", "Fallido"
         CONFIRMED = "confirmed", "Confirmado"
@@ -44,6 +46,11 @@ class Payment(models.Model):
     class Meta:
         verbose_name = "pago"
         verbose_name_plural = "pagos"
+
+    @property
+    def status_label(self):
+        """Display label of the status ('captured' reads PAGADO — E3)."""
+        return self.get_status_display()
 
     def __str__(self):
         return f"{self.method} {self.amount} {self.currency} - {self.status}"

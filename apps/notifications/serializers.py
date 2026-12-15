@@ -4,9 +4,20 @@ from apps.notifications.models import Notification, NotificationPreference
 
 
 class NotificationSerializer(serializers.ModelSerializer):
+    read = serializers.BooleanField(source="is_read", read_only=True)
+
     class Meta:
         model = Notification
-        fields = ["id", "event_type", "title", "body", "data", "read_at", "created_at"]
+        fields = [
+            "id",
+            "event_type",
+            "title",
+            "body",
+            "data",
+            "read",
+            "read_at",
+            "created_at",
+        ]
         read_only_fields = fields
 
 

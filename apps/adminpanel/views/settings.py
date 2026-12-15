@@ -6,10 +6,15 @@ from django.views.generic import TemplateView
 
 from apps.adminpanel.mixins import FinanceRequiredMixin
 from apps.adminpanel.views.common import validate_image_upload
+from apps.common.models import SiteConfig
 from apps.courts.models import Venue
+from apps.notifications.models import EmailTemplate
 from apps.policies.models import CancellationPolicy
 from apps.pricing.models import Holiday
 from apps.security.services import log_event
+
+# Languages the email texts are editable in (settings.LANGUAGES).
+EMAIL_TEMPLATE_LANGS = ("es", "en")
 
 
 class SettingsAdminView(FinanceRequiredMixin, TemplateView):
@@ -27,9 +32,17 @@ class SettingsAdminView(FinanceRequiredMixin, TemplateView):
         ctx["club"] = Venue.objects.first() or Venue.objects.create(
             name="Andes Padel Club", address=""
         )
+        # F9: sales-alert role checkboxes. F5/F6: editable email texts.
+        ctx["site_config"] = SiteConfig.load()
+        ctx["email_template_rows"] = self._email_template_rows()
         return ctx
 
     def post(self, request, *args, **kwargs):
+        # Per-row "Restaurar textos" button inside the big form: it posts
+        # reset_key=<key> and must win over the form's save action.
+        if request.POST.get("reset_key"):
+            self._action_reset_email_template(request)
+            return redirect("adminpanel:settings")
         action = request.POST.get("action") or ""
         handler = getattr(self, f"_action_{action}", None)
         if handler is None:
@@ -71,7 +84,6 @@ class SettingsAdminView(FinanceRequiredMixin, TemplateView):
         venue.booking_alert_email = request.POST.get(
             "booking_alert_email", venue.booking_alert_email
         ).strip()
-        venue.booking_alert_push = request.POST.get("booking_alert_push") == "1"
         venue.bank_name = request.POST.get("bank_name", venue.bank_name)
         venue.bank_account_number = request.POST.get(
             "bank_account_number", venue.bank_account_number
@@ -166,3 +178,123 @@ class SettingsAdminView(FinanceRequiredMixin, TemplateView):
         h.delete()
         messages.success(request, "Feriado eliminado.")
         log_event(request.user, "admin.holiday_delete", "Holiday", int(holiday_id))
+
+    # --- F9: sales alerts by email ---------------------------------------
+
+    def _action_update_notify_roles(self, request):
+        """Tick which staff roles get the sales-alert email (F9).
+
+        superadmin + dueno are on by default (decided 2026-12-15); gerente and
+        recepcionista are opt-in.
+        """
+        config = SiteConfig.load()
+        config.notify_sales_superadmin = request.POST.get("notify_sales_superadmin") == "1"
+        config.notify_sales_dueno = request.POST.get("notify_sales_dueno") == "1"
+        config.notify_sales_gerente = request.POST.get("notify_sales_gerente") == "1"
+        config.notify_sales_recepcionista = request.POST.get("notify_sales_recepcionista") == "1"
+        config.save(
+            update_fields=[
+                "notify_sales_superadmin",
+                "notify_sales_dueno",
+                "notify_sales_gerente",
+                "notify_sales_recepcionista",
+                "updated_at",
+            ]
+        )
+        messages.success(request, "Avisos de ventas por correo actualizados.")
+        log_event(request.user, "admin.notify_roles_update", "SiteConfig", config.id)
+
+    # --- F5/F6: editable email texts ------------------------------------
+
+    @staticmethod
+    def _email_template_keys():
+        from apps.notifications.services import MESSAGE_TEMPLATES
+
+        return list(MESSAGE_TEMPLATES.keys()) + list(EmailTemplate.SHELL_KEYS)
+
+    @staticmethod
+    def _email_template_rows():
+        """One row per editable template key, with its es/en values."""
+        keys = SettingsAdminView._email_template_keys()
+        existing = {(tpl.key, tpl.language): tpl for tpl in EmailTemplate.objects.all()}
+        rows = []
+        for key in keys:
+            row = {"key": key, "shell": key in EmailTemplate.SHELL_KEYS, "langs": []}
+            for lang in EMAIL_TEMPLATE_LANGS:
+                tpl = existing.get((key, lang))
+                row["langs"].append(
+                    {
+                        "code": lang,
+                        "subject": tpl.subject if tpl else "",
+                        "body_text": tpl.body_text if tpl else "",
+                        "body_html": tpl.body_html if tpl else "",
+                    }
+                )
+            rows.append(row)
+        return rows
+
+    def _action_save_email_templates(self, request):
+        """Save the edited email texts (F5/F6) — the row is the source of truth.
+
+        NO SILENT FALLBACKS: an edited row IS the email's content, so asunto +
+        cuerpo are required (a broken row would fail the send later). A row
+        submitted incomplete is refused with a clear message and left
+        untouched. Use "Restaurar textos" to bring a template back to the
+        system defaults.
+        """
+        allowed = set(self._email_template_keys())
+        saved = 0
+        for key in request.POST.getlist("template_key"):
+            if key not in allowed:
+                continue
+            is_shell = key in EmailTemplate.SHELL_KEYS
+            for lang in EMAIL_TEMPLATE_LANGS:
+                subject = request.POST.get(f"tpl_{key}_{lang}_subject", "").strip()
+                body_text = request.POST.get(f"tpl_{key}_{lang}_body_text", "").strip()
+                body_html = request.POST.get(f"tpl_{key}_{lang}_body_html", "").strip()
+                if is_shell:
+                    subject = ""
+                    body_html = ""
+                    problems = [] if body_text else ["cuerpo"]
+                else:
+                    problems = []
+                    if not subject:
+                        problems.append("asunto")
+                    if not body_text:
+                        problems.append("cuerpo")
+                if problems:
+                    messages.error(
+                        request,
+                        f"Plantilla '{key}' [{lang}]: falta {' y '.join(problems)}. "
+                        "No se guardo; usa 'Restaurar textos' para volver a los textos del sistema.",
+                    )
+                    continue
+                template, _created = EmailTemplate.objects.get_or_create(
+                    key=key, language=lang
+                )
+                template.subject = subject[:200]
+                template.body_text = body_text
+                template.body_html = body_html
+                template.save()
+                saved += 1
+        messages.success(request, f"Textos de correos actualizados ({saved} plantillas).")
+        log_event(request.user, "admin.email_templates_update", "EmailTemplate", saved)
+
+    def _action_reset_email_template(self, request):
+        """Restore one template's texts to the system defaults (both languages).
+
+        Explicit admin action: the rows are re-seeded from the code defaults
+        (the seed values), which is the only time built-in text is used again.
+        """
+        from apps.notifications.services import seed_email_templates
+
+        key = request.POST.get("reset_key", "")
+        if key not in set(self._email_template_keys()):
+            messages.error(request, "Plantilla no valida.")
+            return
+        deleted, _rows = EmailTemplate.objects.filter(key=key).delete()
+        created = seed_email_templates(keys=[key])
+        messages.success(request, f"Plantilla '{key}' restaurada a los textos del sistema.")
+        log_event(
+            request.user, "admin.email_template_reset", "EmailTemplate", len(created) or deleted
+        )

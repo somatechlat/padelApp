@@ -22,6 +22,33 @@
   </div>
 </div>
 
+<!-- C10: reservas por canal -->
+<div class="section-header" style="margin-top: 24px;">
+  <div class="section-title">Reservas por Canal (Hoy)</div>
+</div>
+<div class="cards-grid">
+  <div class="card">
+    <div class="card-label">App</div>
+    <div class="card-value">{{ channel_counts.app }}</div>
+  </div>
+  <div class="card">
+    <div class="card-label">WhatsApp</div>
+    <div class="card-value">{{ channel_counts.whatsapp }}</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Llamada</div>
+    <div class="card-value">{{ channel_counts.llamada }}</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Mostrador</div>
+    <div class="card-value">{{ channel_counts.mostrador }}</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Sin Canal</div>
+    <div class="card-value" style="color: var(--text-muted);">{{ channel_counts.sin_canal }}</div>
+  </div>
+</div>
+
 <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px;">
   <div>
     <div class="section-header">
@@ -48,6 +75,35 @@
           </tr>
           {% empty %}
           <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Sin reservas agendadas para hoy.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section-header" style="margin-top: 24px;">
+      <div class="section-title">Pagos Recientes</div>
+      <a href="{% url 'adminpanel:payments' %}" class="btn btn-sm btn-outline">Ver Pagos →</a>
+    </div>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Monto</th>
+            <th>Metodo</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in recent_payments %}
+          <tr>
+            <td style="font-weight: 600;">{{ p.booking.user.email }}</td>
+            <td style="font-weight: 800; color: var(--accent);">${{ p.amount }}</td>
+            <td>{{ p.get_method_display }}</td>
+            <td><span class="badge badge-{{ p.status }}">{{ p.status_label }}</span></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Sin pagos registrados.</td></tr>
           {% endfor %}
         </tbody>
       </table>

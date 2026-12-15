@@ -101,6 +101,117 @@
   {% endif %}
 </div>
 
+<!-- H3: USO DE CANCHAS -->
+<div class="section-header" style="margin-top: 32px;">
+  <div class="section-title">Uso de Canchas (Mes en Curso)</div>
+</div>
+
+<div class="cards-grid">
+  <div class="card">
+    <div class="card-label">Cancha Mas Usada</div>
+    {% if hot_cold.hot %}
+    <div class="card-value" style="font-size: 18px;">{{ hot_cold.hot.0.court }}</div>
+    <div style="font-size: 13px; color: var(--text-muted);">{{ hot_cold.hot.0.hours }} horas · {{ hot_cold.hot.0.bookings }} reservas</div>
+    {% else %}
+    <div class="card-value">Sin datos</div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-label">Cancha Menos Usada</div>
+    {% if hot_cold.cold %}
+    <div class="card-value" style="font-size: 18px;">{{ hot_cold.cold.0.court }}</div>
+    <div style="font-size: 13px; color: var(--text-muted);">{{ hot_cold.cold.0.hours }} horas · {{ hot_cold.cold.0.bookings }} reservas</div>
+    {% else %}
+    <div class="card-value">Sin datos</div>
+    {% endif %}
+  </div>
+  {% if peaks.peak_band %}
+  <div class="card">
+    <div class="card-label">Franja con Pico Maximo</div>
+    <div class="card-value" style="font-size: 18px;">{{ peaks.peak_band.band }}</div>
+    <div style="font-size: 13px; color: var(--text-muted);">{{ peaks.peak_band.total }} reservas en el rango</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Franja Mas Quieta</div>
+    <div class="card-value" style="font-size: 18px;">{{ peaks.quiet_band.band }}</div>
+    <div style="font-size: 13px; color: var(--text-muted);">{{ peaks.quiet_band.total }} reservas en el rango</div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="table-container" style="margin-top: 24px;">
+  <table>
+    <thead>
+      <tr>
+        <th>Cancha</th>
+        <th>Reservas</th>
+        <th>Horas de Alquiler</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in court_hours %}
+      <tr>
+        <td style="font-weight: 700;">{{ c.court }}</td>
+        <td>{{ c.bookings }}</td>
+        <td style="font-weight: 900; color: var(--accent);">{{ c.hours }} h</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="3" style="text-align: center; color: var(--text-muted);">Sin reservas en el rango.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="table-container" style="margin-top: 24px;">
+  <table>
+    <thead>
+      <tr>
+        <th>Franja Horaria</th>
+        <th>Reservas</th>
+        <th>Maximo (dia)</th>
+        <th>Minimo (dia)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for band in peaks.bands %}
+      <tr>
+        <td style="font-weight: 700;">{{ band.band }}</td>
+        <td>{{ band.total }}</td>
+        <td>{{ band.max.count }}{% if band.max.date %} ({{ band.max.date }}){% endif %}</td>
+        <td>{{ band.min.count }}{% if band.min.date %} ({{ band.min.date }}){% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Sin datos por franja horaria.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- E3: PAGOS POR ESTADO -->
+<div class="section-header" style="margin-top: 32px;">
+  <div class="section-title">Pagos por Estado</div>
+</div>
+<div class="table-container">
+  <table>
+    <thead>
+      <tr>
+        <th>Estado</th>
+        <th>Cantidad</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in payments_by_status %}
+      <tr>
+        <td style="font-weight: 700;">{{ r.label }}</td>
+        <td>{{ r.count }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="2" style="text-align: center; color: var(--text-muted);">Sin pagos registrados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
 <div style="margin-top: 32px;">
   <div class="section-header">
     <div class="section-title">Top 10 Clientes Frecuentes</div>

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-24 18:47-0500\n"
+"POT-Creation-Date: 2026-12-15 15:59-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -42,35 +42,51 @@ msgid_plural "%d reservas canceladas."
 msgstr[0] "%d booking cancelled."
 msgstr[1] "%d bookings cancelled."
 
-#: apps/bookings/services.py:32
+#: apps/bookings/serializers.py:17
+msgid "Canal invalido. Use: app, whatsapp, llamada, mostrador."
+msgstr "Invalid channel. Use: app, whatsapp, llamada, mostrador."
+
+#: apps/bookings/serializers.py:54
+msgid "El nombre debe tener al menos 2 caracteres."
+msgstr "The name must have at least 2 characters."
+
+#: apps/bookings/serializers.py:60
+msgid "El telefono es obligatorio."
+msgstr "The phone number is required."
+
+#: apps/bookings/serializers.py:81 apps/bookings/serializers.py:90
+msgid "Debe aceptar la politica de cancelacion para reservar."
+msgstr "You must accept the cancellation policy to book."
+
+#: apps/bookings/services.py:111
 msgid "La hora ya paso"
 msgstr "The time has passed"
 
-#: apps/bookings/services.py:46
+#: apps/bookings/services.py:125
 msgid "Limite de reservas temporales superado"
 msgstr "Temporary hold limit reached"
 
-#: apps/bookings/services.py:51
+#: apps/bookings/services.py:130
 msgid "Horario no disponible"
 msgstr "Schedule not available"
 
-#: apps/bookings/services.py:58
+#: apps/bookings/services.py:137
 msgid "La cancha no esta disponible en ese horario"
 msgstr "Court not available at that time"
 
-#: apps/bookings/services.py:106
+#: apps/bookings/services.py:192
 msgid "Las franjas ya no estan disponibles"
 msgstr "Slots are no longer available"
 
-#: apps/bookings/views.py:102 apps/courts/views.py:113
+#: apps/bookings/views.py:114 apps/courts/views.py:116
 msgid "El parametro 'date' es obligatorio"
 msgstr "The 'date' parameter is required"
 
-#: apps/bookings/views.py:107
+#: apps/bookings/views.py:119
 msgid "Parametros invalidos"
 msgstr "Invalid parameters"
 
-#: apps/bookings/views.py:109
+#: apps/bookings/views.py:121
 msgid "Duracion invalida"
 msgstr "Invalid duration"
 
@@ -78,77 +94,108 @@ msgstr "Invalid duration"
 msgid "La imagen del banner es obligatoria."
 msgstr "The banner image is required."
 
-#: apps/courts/models.py:248
+#: apps/courts/models.py:253
 msgid "La hora de cierre debe ser posterior a la de apertura."
 msgstr "The closing time must be later than the opening time."
 
-#: apps/courts/models.py:252
+#: apps/courts/models.py:257
 #, python-format
 msgid "El horario no puede comenzar antes de las %(hour)s."
 msgstr "Hours cannot start before %(hour)s."
 
-#: apps/courts/models.py:257
+#: apps/courts/models.py:262
 #, python-format
 msgid "El horario no puede terminar despues de las %(hour)s."
 msgstr "Hours cannot end after %(hour)s."
 
-#: apps/courts/models.py:264
+#: apps/courts/models.py:269
 msgid "Las franjas duran 30 minutos: use horas en punto o y media."
 msgstr "Slots last 30 minutes: use times on the hour or half past."
 
-#: apps/courts/views.py:119
+#: apps/courts/views.py:122
 msgid "Formato de fecha invalido. Use YYYY-MM-DD."
 msgstr "Invalid date format. Use YYYY-MM-DD."
 
-#: apps/events/services.py:16
-msgid "El torneo no acepta inscripciones"
-msgstr "Tournament is not accepting registrations"
+#: apps/events/serializers.py:315 apps/events/services.py:314
+msgid "Debes solicitar un cambio de nivel o de categoria"
+msgstr "You must request a level or category change"
 
-#: apps/events/services.py:19
-msgid "Inscripciones cerradas"
-msgstr "Registrations are closed"
+#: apps/events/services.py:49
+msgid ""
+"no puedes inscribirte con tu nivel/categoría actual; si crees que es un "
+"error o necesitas un upgrade, contacta al administrador"
+msgstr "you cannot register with your current level/category; if you think this is a mistake or you need an upgrade, contact the administrator"
 
-#: apps/events/services.py:24
-msgid "La categoria elegida no esta disponible"
-msgstr "The category you chose is not available"
-
-#: apps/events/services.py:26
+#: apps/events/services.py:77 apps/events/services.py:185
 msgid "Debes elegir una categoria para inscribirte"
 msgstr "You must choose a category to sign up"
 
-#: apps/events/services.py:31
-msgid "Ya estas inscrito en este torneo"
-msgstr "You are already registered in this tournament"
+#: apps/events/services.py:80 apps/events/services.py:82
+#: apps/events/services.py:183
+msgid "La categoria elegida no esta disponible"
+msgstr "The category you chose is not available"
 
-#: apps/events/services.py:40
-msgid "Torneo lleno"
-msgstr "Tournament is full"
-
-#: apps/events/views.py:74
+#: apps/events/services.py:100
 msgid "Este evento no acepta inscripciones"
 msgstr "This event does not accept registrations"
 
-#: apps/events/views.py:79
+#: apps/events/services.py:102
 msgid "El evento no esta publicado"
 msgstr "The event is not published"
 
-#: apps/events/views.py:84
+#: apps/events/services.py:104
 msgid "El evento esta completo"
 msgstr "The event is full"
 
-#: apps/events/views.py:163
+#: apps/events/services.py:171
+msgid "El torneo no acepta inscripciones"
+msgstr "Tournament is not accepting registrations"
+
+#: apps/events/services.py:174
+msgid "Inscripciones cerradas"
+msgstr "Registrations are closed"
+
+#: apps/events/services.py:192
+msgid "Ya estas inscrito en este torneo"
+msgstr "You are already registered in this tournament"
+
+#: apps/events/services.py:201
+msgid "Torneo lleno"
+msgstr "Tournament is full"
+
+#: apps/events/services.py:325 apps/events/services.py:350
+msgid "La solicitud ya fue atendida"
+msgstr "The request has already been handled"
+
+#: apps/events/services.py:369
+msgid "Solicitud de cambio aprobada"
+msgstr "Change request approved"
+
+#: apps/events/services.py:370
+msgid "Tu nivel/categoría fue actualizado por el administrador."
+msgstr "Your level/category was updated by the administrator."
+
+#: apps/events/services.py:372
+msgid "Solicitud de cambio rechazada"
+msgstr "Change request rejected"
+
+#: apps/events/services.py:374
+msgid "El administrador rechazó tu solicitud de cambio de nivel/categoría."
+msgstr "The administrator rejected your level/category change request."
+
+#: apps/events/views.py:191
 msgid "Inscripcion no encontrada"
 msgstr "Registration not found"
 
-#: apps/events/views.py:205
+#: apps/events/views.py:233
 msgid "El partido ya no esta abierto"
 msgstr "This match is no longer open"
 
-#: apps/events/views.py:212
+#: apps/events/views.py:240
 msgid "El partido ya esta completo"
 msgstr "This match is already full"
 
-#: apps/events/views.py:218
+#: apps/events/views.py:246
 msgid "Ya estas en este partido"
 msgstr "You are already in this match"
 
@@ -160,58 +207,58 @@ msgstr "Consent recorded"
 msgid "Tus datos fueron anonimizados (derecho al olvido)"
 msgstr "Your data has been anonymized (right to be forgotten)"
 
-#: apps/notifications/services.py:54
+#: apps/notifications/services.py:55
 msgid "Booking confirmed"
 msgstr "Booking confirmed"
 
-#: apps/notifications/services.py:55
+#: apps/notifications/services.py:56
 #, python-brace-format
 msgid ""
 "Your booking for {court} on {date} at {time} ({duration} min) is confirmed."
 msgstr ""
 "Your booking for {court} on {date} at {time} ({duration} min) is confirmed."
 
-#: apps/notifications/services.py:58
+#: apps/notifications/services.py:59
 msgid "Booking cancelled"
 msgstr "Booking cancelled"
 
-#: apps/notifications/services.py:59
+#: apps/notifications/services.py:60
 #, python-brace-format
 msgid "Your booking for {court} on {date} at {time} was cancelled."
 msgstr "Your booking for {court} on {date} at {time} was cancelled."
 
-#: apps/notifications/services.py:62
+#: apps/notifications/services.py:63
 msgid "Booking reminder"
 msgstr "Booking reminder"
 
-#: apps/notifications/services.py:63
+#: apps/notifications/services.py:64
 #, python-brace-format
 msgid "Reminder: {court} tomorrow at {time}."
 msgstr "Reminder: {court} tomorrow at {time}."
 
-#: apps/notifications/services.py:66
+#: apps/notifications/services.py:67
 msgid "Booking starting soon"
 msgstr "Booking starting soon"
 
-#: apps/notifications/services.py:67
+#: apps/notifications/services.py:68
 #, python-brace-format
 msgid "Your booking for {court} starts in 2 hours at {time}."
 msgstr "Your booking for {court} starts in 2 hours at {time}."
 
-#: apps/notifications/services.py:70
+#: apps/notifications/services.py:71
 msgid "Booking modified"
 msgstr "Booking modified"
 
-#: apps/notifications/services.py:71
+#: apps/notifications/services.py:72
 #, python-brace-format
 msgid "Your booking for {court} has been rescheduled to {date} at {time}."
 msgstr "Your booking for {court} has been rescheduled to {date} at {time}."
 
-#: apps/notifications/services.py:74
+#: apps/notifications/services.py:75
 msgid "No-show penalty"
 msgstr "No-show penalty"
 
-#: apps/notifications/services.py:76
+#: apps/notifications/services.py:77
 #, python-brace-format
 msgid ""
 "You did not attend your booking for {court}. A penalty of {amount} has been "
@@ -220,20 +267,20 @@ msgstr ""
 "You did not attend your booking for {court}. A penalty of {amount} has been "
 "applied."
 
-#: apps/notifications/services.py:80 apps/notifications/services.py:96
+#: apps/notifications/services.py:81 apps/notifications/services.py:97
 msgid "Payment received"
 msgstr "Payment received"
 
-#: apps/notifications/services.py:81
+#: apps/notifications/services.py:82
 #, python-brace-format
 msgid "We received your payment of {amount}."
 msgstr "We received your payment of {amount}."
 
-#: apps/notifications/services.py:88
+#: apps/notifications/services.py:89
 msgid "Pay at the venue"
 msgstr "Pay at the venue"
 
-#: apps/notifications/services.py:90
+#: apps/notifications/services.py:91
 #, python-brace-format
 msgid ""
 "Your booking for {court} on {date} at {time} ({duration} min) is confirmed. "
@@ -244,16 +291,16 @@ msgstr ""
 "You chose to pay {amount} at the club — pay at the counter and staff will "
 "mark your reservation as paid."
 
-#: apps/notifications/services.py:97
+#: apps/notifications/services.py:98
 #, python-brace-format
 msgid "We received your cash payment of {amount} at the club. Thank you!"
 msgstr "We received your cash payment of {amount} at the club. Thank you!"
 
-#: apps/notifications/services.py:100
+#: apps/notifications/services.py:101
 msgid "Payment failed"
 msgstr "Payment failed"
 
-#: apps/notifications/services.py:102
+#: apps/notifications/services.py:103
 #, python-brace-format
 msgid ""
 "Your payment of {amount} could not be processed. Please try again or contact "
@@ -262,20 +309,20 @@ msgstr ""
 "Your payment of {amount} could not be processed. Please try again or contact "
 "support."
 
-#: apps/notifications/services.py:106
+#: apps/notifications/services.py:107
 msgid "Payment refunded"
 msgstr "Payment refunded"
 
-#: apps/notifications/services.py:107
+#: apps/notifications/services.py:108
 #, python-brace-format
 msgid "A refund of {amount} was processed."
 msgstr "A refund of {amount} was processed."
 
-#: apps/notifications/services.py:110
+#: apps/notifications/services.py:111
 msgid "Reservation pending payment confirmation"
 msgstr "Reservation pending payment confirmation"
 
-#: apps/notifications/services.py:112
+#: apps/notifications/services.py:113
 #, python-brace-format
 msgid ""
 "Your booking has been received. We are reviewing your transfer receipt — you "
@@ -284,152 +331,161 @@ msgstr ""
 "Your booking has been received. We are reviewing your transfer receipt - you "
 "will get a confirmation once it is approved. Amount: {amount}."
 
-#: apps/notifications/services.py:118
+#: apps/notifications/services.py:119
 msgid "Transfer confirmed"
 msgstr "Transfer confirmed"
 
-#: apps/notifications/services.py:119
+#: apps/notifications/services.py:120
 #, python-brace-format
 msgid "Your bank transfer of {amount} was confirmed."
 msgstr "Your bank transfer of {amount} was confirmed."
 
-#: apps/notifications/services.py:122
+#: apps/notifications/services.py:123
 msgid "Transfer rejected"
 msgstr "Transfer rejected"
 
-#: apps/notifications/services.py:123
+#: apps/notifications/services.py:124
 #, python-brace-format
 msgid "Your bank transfer of {amount} was rejected. Reason: {reason}"
 msgstr "Your bank transfer of {amount} was rejected. Reason: {reason}"
 
-#: apps/notifications/services.py:126
+#: apps/notifications/services.py:127
 msgid "Tournament reminder"
 msgstr "Tournament reminder"
 
-#: apps/notifications/services.py:127
+#: apps/notifications/services.py:128
 #, python-brace-format
 msgid "The tournament {tournament} starts tomorrow."
 msgstr "The tournament {tournament} starts tomorrow."
 
-#: apps/notifications/services.py:130
+#: apps/notifications/services.py:131
 msgid "Tournament registration confirmed"
 msgstr "Tournament registration confirmed"
 
-#: apps/notifications/services.py:131
+#: apps/notifications/services.py:132
 #, python-brace-format
 msgid "You are registered for {tournament}."
 msgstr "You are registered for {tournament}."
 
-#: apps/notifications/services.py:134
+#: apps/notifications/services.py:135
 msgid "Tournament registration"
 msgstr "Tournament registration"
 
-#: apps/notifications/services.py:135
+#: apps/notifications/services.py:136
 #, python-brace-format
 msgid "Your registration for {tournament} has been received."
 msgstr "Your registration for {tournament} has been received."
 
-#: apps/notifications/services.py:138
+#: apps/notifications/services.py:139
 msgid "New announcement"
 msgstr "New announcement"
 
-#: apps/notifications/services.py:139 apps/notifications/services.py:143
-#: apps/notifications/services.py:161
+#: apps/notifications/services.py:140 apps/notifications/services.py:144
+#: apps/notifications/services.py:166
 #, python-brace-format
 msgid "{title}"
 msgstr "{title}"
 
-#: apps/notifications/services.py:142
+#: apps/notifications/services.py:143
 msgid "New event"
 msgstr "New event"
 
-#: apps/notifications/services.py:146
+#: apps/notifications/services.py:147
 msgid "Inscripcion confirmada"
 msgstr "Registration confirmed"
 
-#: apps/notifications/services.py:147
+#: apps/notifications/services.py:148
 #, python-brace-format
 msgid "Te apuntaste a: {title}"
 msgstr "You joined: {title}"
 
-#: apps/notifications/services.py:150
+#: apps/notifications/services.py:151
 msgid "Nueva reserva"
 msgstr "New booking"
 
-#: apps/notifications/services.py:151
+#: apps/notifications/services.py:152
 #, python-brace-format
 msgid ""
 "Nueva reserva de {user}: {court} el {date} a las {time} ({duration} min)."
 msgstr "New booking by {user}: {court} on {date} at {time} ({duration} min)."
 
-#: apps/notifications/services.py:154
+#: apps/notifications/services.py:155
 msgid "Reserva pago en el establecimiento"
 msgstr "Booking — pay at the venue"
 
-#: apps/notifications/services.py:156
+#: apps/notifications/services.py:157
 #, python-brace-format
 msgid ""
 "{user} reservó {court} el {date} a las {time} y pagará en el establecimiento."
 msgstr "{user} booked {court} on {date} at {time} and will pay at the venue."
 
-#: apps/notifications/services.py:160
+#: apps/notifications/services.py:161
+msgid "Pago recibido"
+msgstr "Payment received"
+
+#: apps/notifications/services.py:162
+#, python-brace-format
+msgid "Pago de {amount} ({method}) de {user}: {court} el {date} a las {time}."
+msgstr "Payment of {amount} ({method}) from {user}: {court} on {date} at {time}."
+
+#: apps/notifications/services.py:165
 msgid "Nuevo partido en tu categoría"
 msgstr "New match in your category"
 
-#: apps/notifications/services.py:164
+#: apps/notifications/services.py:169
 msgid "Password changed"
 msgstr "Password changed"
 
-#: apps/notifications/services.py:166
+#: apps/notifications/services.py:171
 msgid ""
 "Your password was changed. If this was not you, contact support immediately."
 msgstr ""
 "Your password was changed. If this was not you, contact support immediately."
 
-#: apps/notifications/services.py:170
+#: apps/notifications/services.py:175
 msgid "Account suspended"
 msgstr "Account suspended"
 
-#: apps/notifications/services.py:171
+#: apps/notifications/services.py:176
 msgid "Your account has been suspended. Contact the club for more information."
 msgstr ""
 "Your account has been suspended. Contact the club for more information."
 
-#: apps/notifications/services.py:174
+#: apps/notifications/services.py:179
 msgid "Account activated"
 msgstr "Account activated"
 
-#: apps/notifications/services.py:175
+#: apps/notifications/services.py:180
 msgid "Your account has been activated. You can now log in and book courts."
 msgstr "Your account has been activated. You can now log in and book courts."
 
-#: apps/payments/services.py:99
+#: apps/payments/services.py:130
 #, python-brace-format
 msgid "El pago #{payment_id} ya fue procesado."
 msgstr "Payment #{payment_id} has already been processed."
 
-#: apps/payments/services.py:216
+#: apps/payments/services.py:251
 msgid "Solo se puede cobrar en efectivo"
 msgstr "Your account has been activated. You can now log in and book courts."
 
-#: apps/payments/services.py:218
+#: apps/payments/services.py:253
 msgid "Este pago ya fue registrado"
 msgstr "This payment has already been recorded"
 
-#: apps/payments/services.py:262
+#: apps/payments/services.py:299
 #, python-brace-format
 msgid "El pago #{payment_id} ya fue reembolsado."
 msgstr "Payment #{payment_id} has already been refunded."
 
-#: apps/payments/services.py:268
+#: apps/payments/services.py:305
 msgid "Monto de reembolso invalido."
 msgstr "Invalid refund amount."
 
-#: apps/payments/services.py:270
+#: apps/payments/services.py:307
 msgid "El monto del reembolso debe ser mayor que cero."
 msgstr "The refund amount must be greater than zero."
 
-#: apps/payments/services.py:273
+#: apps/payments/services.py:310
 #, python-brace-format
 msgid "No se puede reembolsar ${amount} de un pago de ${captured}."
 msgstr "Cannot refund ${amount} from a payment of ${captured}."
@@ -482,6 +538,10 @@ msgstr ""
 #, python-format, python-brace-format
 msgid "Inasistencia (no show): se cobra el {no_show}% del valor de la reserva."
 msgstr "No-shows are charged {no_show}% of the booking price."
+
+#: apps/pricing/services.py:19
+msgid "Tarifa base"
+msgstr "Base rate"
 
 #: apps/users/serializers.py:37
 msgid "El email ya esta registrado"

@@ -91,3 +91,25 @@ class CancellationReportView(APIView):
         result = ReportService.cancellation_rate(start, end)
         result["no_show"] = ReportService.no_show_rate(start, end)
         return Response(result)
+
+
+class CourtUsageReportView(APIView):
+    """H3: rental hours per court, hot/cold courts and peaks per time band.
+
+    Counts and hours only — no money — so every manager may read it; the
+    revenue reports stay owner-only.
+    """
+
+    permission_classes = (IsAuthenticated, IsManagerRole)
+
+    def get(self, request):
+        start, end = _parse_range(request)
+        return Response(
+            {
+                "start": start,
+                "end": end,
+                "hours_by_court": ReportService.court_hours(start, end),
+                "hot_cold": ReportService.hot_cold_courts(start, end),
+                "peaks": ReportService.booking_peaks(start, end),
+            }
+        )

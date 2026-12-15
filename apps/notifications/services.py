@@ -7,6 +7,8 @@ from django.utils.translation import gettext, gettext_noop
 
 from apps.notifications.models import (
     DeviceToken,
+    EmailTemplate,
+    EmailTemplateError,
     Notification,
     NotificationPreference,
 )
@@ -156,6 +158,10 @@ MESSAGE_TEMPLATES = {
             "{user} reservó {court} el {date} a las {time} y pagará en el establecimiento."
         ),
     ),
+    "admin_payment_confirmed": (
+        gettext_noop("Pago recibido"),
+        gettext_noop("Pago de {amount} ({method}) de {user}: {court} el {date} a las {time}."),
+    ),
     "open_match_created": (
         gettext_noop("Nuevo partido en tu categoría"),
         gettext_noop("{title}"),
@@ -223,6 +229,61 @@ class NotificationService:
             return PolicyService.cancellation_clauses()
 
     @staticmethod
+    def _fill(template, data, key=""):
+        """Interpolate ``{placeholders}`` in an admin-edited template.
+
+        A template referencing a parameter the event does not carry is a
+        broken template: the send fails with a clear error and a log line
+        (operator rule: NO SILENT FALLBACKS) instead of mailing half-formatted
+        text.
+        """
+        if not template:
+            return ""
+        try:
+            return template.format(**data)
+        except (KeyError, IndexError) as err:
+            logging.getLogger(__name__).error(
+                "Email template '%s' references missing data: %s", key, err
+            )
+            raise EmailTemplateError(
+                f"Email template '{key}' references missing data: {err}"
+            ) from err
+
+    @staticmethod
+    def compose_email(event_type, language, title, body, data=None, clauses=None):
+        """(subject, text_body, html_body) built from the EmailTemplate row.
+
+        F5/F6 with NO SILENT FALLBACKS: the ``EmailTemplate`` row for
+        ``(event, language)`` IS the content of the email — the code defaults
+        are the seed only. A missing, unreadable or broken row (or a template
+        whose placeholders the event data cannot fill) raises
+        ``EmailTemplateError`` and the send fails with a log line instead of
+        quietly mailing built-in text. ``title``/``body`` stay on the signature
+        for the notify call sites but never replace the row's texts.
+
+        The branded shell (logo, footer) always wraps the result, and the
+        cancellation clauses (F7) are appended to both parts as before.
+        """
+        data = data or {}
+        lang = (language or "es")[:2]
+        template = EmailTemplate.load(event_type, lang)  # raises when missing/broken
+        subject = NotificationService._fill(template.subject, data, event_type)
+        text_body = NotificationService._fill(template.body_text, data, event_type)
+        html_text = text_body
+        custom_html = None
+        if template.body_html.strip():
+            custom_html = NotificationService._fill(template.body_html, data, event_type)
+        if clauses and clauses[1]:
+            # Email only: the in-app notice and the push stay short.
+            text_body = (
+                f"{text_body}\n\n{clauses[0]}\n" + "\n".join(f"- {line}" for line in clauses[1])
+            )
+        html_body = notification_email_html(
+            subject, html_text, clauses=clauses, custom_html=custom_html, lang=lang
+        )
+        return subject, text_body, html_body
+
+    @staticmethod
     def notify(user, event_type, title="", body="", data=None):
         data = data or {}
         if not title and not body:
@@ -234,16 +295,14 @@ class NotificationService:
         if "email" in channels:
             try:
                 clauses = NotificationService._cancellation_clauses(user, event_type)
-                email_body = body
-                if clauses and clauses[1]:
-                    # Email only: the in-app notice and the push stay short.
-                    email_body = (
-                        f"{body}\n\n{clauses[0]}\n" + "\n".join(f"- {line}" for line in clauses[1])
-                    )
+                lang = getattr(user, "language_code", None) or "es"
+                subject, text_body, html_body = NotificationService.compose_email(
+                    event_type, lang, title, body, data, clauses=clauses
+                )
                 send_html_email(
-                    title,
-                    email_body,
-                    notification_email_html(title, body, clauses=clauses),
+                    subject,
+                    text_body,
+                    html_body,
                     user.email,
                     from_addr=settings.DEFAULT_FROM_EMAIL,
                 )
@@ -256,6 +315,49 @@ class NotificationService:
         if "push" in channels:
             NotificationService._send_push(user, title, body, data)
         return Notification.objects.filter(user=user, event_type=event_type).latest("created_at")
+
+    @staticmethod
+    def _build_push_message(tokens, title, body, data=None, badge=0):
+        """FCM multicast message that shows as a real system notification.
+
+        F1: ``notification=`` carries the title/body so Android and iOS draw a
+        system banner; the APNS payload adds sound, badge, category and
+        content-available so iOS presents it at system level (not only inside
+        the app) and wakes the app in background to sync the in-app list. With
+        no title and no body the message goes data-only — the background
+        fallback that still reaches the device without a banner.
+        """
+        from firebase_admin import messaging
+
+        data_str = {str(k): str(v) for k, v in (data or {}).items()}
+        has_text = bool((title or "").strip() or (body or "").strip())
+        notification = messaging.Notification(title=title, body=body) if has_text else None
+        # APNSPayload takes the custom fields as top-level kwargs (the aps dict
+        # reserves its own key), which is exactly how the app reads them from
+        # the APNS payload.
+        custom_fields = {k: v for k, v in data_str.items() if k != "aps"}
+        apns_payload = messaging.APNSPayload(
+            aps=messaging.Aps(
+                sound="default",
+                badge=int(badge or 0),
+                category="GENERAL",
+                content_available=True,
+            ),
+            **custom_fields,
+        )
+        android_config = messaging.AndroidConfig(
+            priority="high",
+            notification=messaging.AndroidNotification(sound="default")
+            if has_text
+            else None,
+        )
+        return messaging.MulticastMessage(
+            notification=notification,
+            data=data_str or None,
+            apns=messaging.APNSConfig(payload=apns_payload),
+            android=android_config,
+            tokens=list(tokens),
+        )
 
     @staticmethod
     def _send_push(user, title, body, data):
@@ -273,10 +375,9 @@ class NotificationService:
                 if not path or not os.path.exists(path):
                     return
                 firebase_admin.initialize_app(credentials.Certificate(path))
-            message = messaging.MulticastMessage(
-                notification=messaging.Notification(title=title, body=body),
-                data={str(k): str(v) for k, v in (data or {}).items()},
-                tokens=tokens,
+            badge = Notification.objects.filter(user=user, read_at__isnull=True).count()
+            message = NotificationService._build_push_message(
+                tokens, title, body, data, badge=badge
             )
             messaging.send_each_for_multicast(message)
         except Exception:
@@ -287,14 +388,18 @@ class NotificationService:
 
     @staticmethod
     def notify_admins(event_type, data=None, title="", body=""):
-        """Alert club admins by push + in-app and the alert email from settings.
+        """Email the club staff about every confirmed sale/reservation (F3/F4/F9).
 
-        The reservation alert email is configured in Admin > Ajustes
-        (`Venue.booking_alert_email`). Push goes to every active staff account
-        that has a registered device when `booking_alert_push` is on.
+        Admins have no app, so the alert is an EMAIL — push to admins was
+        removed (F4) and push is for the customer's app only. Recipients are
+        the roles ticked in Admin > Ajustes (SiteConfig, superadmin + dueno by
+        default), plus the extra alert address configured there. An in-app
+        Notification row is still recorded for every staff account as an
+        audit trail of the alert.
         """
         from django.contrib.auth import get_user_model
 
+        from apps.common.services import site_config
         from apps.courts.models import Venue
 
         data = data or {}
@@ -310,27 +415,86 @@ class NotificationService:
             role__in=("recepcionista", "gerente", "dueno", "superadmin"),
             is_active=True,
         )
-        venue = Venue.objects.first()
-        push_enabled = venue.booking_alert_push if venue else True
-
         for admin in admins:
             Notification.objects.create(
                 user=admin, event_type=event_type, title=title, body=body, data=data
             )
-            if push_enabled:
-                NotificationService._send_push(admin, title, body, data)
 
+        config = site_config()
+        recipients = [
+            admin.email for admin in admins if admin.email and admin.role in config.sales_alert_roles
+        ]
+        venue = Venue.objects.first()
         if venue and venue.booking_alert_email:
+            recipients.append(venue.booking_alert_email)
+
+        failures = []
+        for address in sorted(set(recipients)):
             try:
+                subject, text_body, html_body = NotificationService.compose_email(
+                    event_type, "es", title, body, data
+                )
                 send_html_email(
-                    title,
-                    body,
-                    notification_email_html(title, body),
-                    venue.booking_alert_email,
+                    subject,
+                    text_body,
+                    html_body,
+                    address,
                     from_addr=settings.DEFAULT_FROM_EMAIL,
                 )
-            except Exception:
+            except Exception as exc:
                 logging.getLogger(__name__).exception(
                     "Failed to send admin booking alert email to %s",
-                    venue.booking_alert_email,
+                    address,
                 )
+                failures.append(exc)
+        if failures:
+            # The alert IS the email (admins have no app): never drop it
+            # silently. The failure is re-raised so the Celery task retries and
+            # the error surfaces to the worker / monitoring.
+            raise failures[0]
+
+
+def seed_email_templates(keys=None):
+    """Create the initial ``EmailTemplate`` rows from the code defaults.
+
+    Operator rule (NO SILENT FALLBACKS): the code defaults are the seed only —
+    every ``(key, language)`` pair needs a row before its email can be sent.
+    Only missing rows are created; admin edits are never overwritten. ``keys``
+    limits the seeding to some keys (the Admin > Ajustes "restaurar" action).
+    Returns the ``(key, language)`` pairs created.
+    """
+    from apps.users.emails import (
+        CLUB_CITY,
+        DEFAULT_FOOTER_NOTE,
+        NOTIFICATION_FOOTER_NOTE,
+        club_hours_text,
+    )
+
+    shell_defaults = {
+        "shell_club_name": "Andes Pádel Club",
+        "shell_tagline": f"Club de pádel · {CLUB_CITY} · {club_hours_text()}",
+        "shell_footer_note": NOTIFICATION_FOOTER_NOTE,
+        "shell_footer_note_auth": DEFAULT_FOOTER_NOTE,
+    }
+    known = set(MESSAGE_TEMPLATES) | set(EmailTemplate.SHELL_KEYS)
+    wanted = [key for key in (keys or sorted(known)) if key in known]
+
+    created = []
+    for lang, _label in settings.LANGUAGES:
+        for key in wanted:
+            if key in shell_defaults:
+                subject, body_text = "", shell_defaults[key]
+            else:
+                # The localized defaults with the raw {placeholders}, exactly
+                # what Admin > Ajustes shows for a fresh row.
+                with translation.override(lang):
+                    subject = gettext(MESSAGE_TEMPLATES[key][0])
+                    body_text = gettext(MESSAGE_TEMPLATES[key][1])
+            _row, was_created = EmailTemplate.objects.get_or_create(
+                key=key,
+                language=lang,
+                defaults={"subject": subject, "body_text": body_text},
+            )
+            if was_created:
+                created.append((key, lang))
+    return created

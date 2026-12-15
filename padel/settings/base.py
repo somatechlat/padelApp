@@ -161,6 +161,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.scheduling.tasks.release_expired_holds",
         "schedule": 300.0,
     },
+    "publish-due-news": {
+        "task": "apps.events.tasks.publish_due_news",
+        "schedule": 60.0,  # scheduled news announces at its publish time (B11)
+    },
 }
 
 # --- Cache -------------------------------------------------------------------

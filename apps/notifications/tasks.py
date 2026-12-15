@@ -27,7 +27,12 @@ def notify_task(self, user_id, event_type, title="", body="", data=None):
 
 @shared_task(bind=True, max_retries=3, default_retry_delay=5)
 def notify_admins_task(self, event_type, data=None, title="", body=""):
-    """Push + email the club admins (settings > aviso de reservas)."""
+    """Email the club admins about a sale/reservation (settings > aviso de ventas).
+
+    Same call signature as always (bookings/events call this task); the
+    delivery is now an email to the roles configured in Admin > Ajustes —
+    admins have no app, so there is no push for them.
+    """
     try:
         NotificationService.notify_admins(event_type, data or {}, title, body)
     except Exception as exc:

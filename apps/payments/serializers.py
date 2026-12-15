@@ -7,6 +7,7 @@ from apps.payments.models import Payment
 
 class PaymentSerializer(serializers.ModelSerializer):
     proof_image_url = serializers.SerializerMethodField()
+    status_label = serializers.CharField(read_only=True)
 
     class Meta:
         model = Payment
@@ -17,13 +18,14 @@ class PaymentSerializer(serializers.ModelSerializer):
             "amount",
             "currency",
             "status",
+            "status_label",
             "reference",
             "proof_image",
             "proof_image_url",
             "rejection_reason",
             "created_at",
         ]
-        read_only_fields = ["id", "status", "rejection_reason", "created_at"]
+        read_only_fields = ["id", "status", "status_label", "rejection_reason", "created_at"]
 
     def get_proof_image_url(self, obj):
         if obj.proof_image:

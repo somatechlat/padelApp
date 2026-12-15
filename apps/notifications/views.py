@@ -1,6 +1,7 @@
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from rest_framework import status
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -28,6 +29,19 @@ class NotificationReadView(APIView):
         notification = get_object_or_404(Notification, pk=pk, user=request.user)
         notification.mark_read()
         return Response(NotificationSerializer(notification).data)
+
+
+class NotificationDetailView(APIView):
+    """``DELETE /api/notifications/{id}/`` — delete one notification (F2)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, pk=None):
+        # The row is removed server-side, so it disappears from every device;
+        # only the owner may delete it (a foreign id is a 404).
+        notification = get_object_or_404(Notification, pk=pk, user=request.user)
+        notification.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class NotificationReadAllView(APIView):

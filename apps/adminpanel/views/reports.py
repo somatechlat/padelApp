@@ -10,6 +10,7 @@ from apps.adminpanel.admin_base import FINANCIAL_ROLES
 from apps.adminpanel.mixins import ManagerRequiredMixin, require_roles, user_role
 from apps.bookings.models import Booking
 from apps.payments.models import Payment
+from apps.reports.services import ReportService
 
 User = get_user_model()
 
@@ -29,6 +30,21 @@ class ReportsAdminView(ManagerRequiredMixin, TemplateView):
         start_month = today.replace(day=1)
 
         ctx["bookings_by_status"] = Booking.objects.values("status").annotate(count=Count("id"))
+
+        # H3: court usage — rental hours per court, hot/cold courts and the
+        # max/min peaks per time band. Counts and hours only (no money), so
+        # every manager may read them.
+        ctx["court_hours"] = ReportService.court_hours(start_month, today)
+        ctx["hot_cold"] = ReportService.hot_cold_courts(start_month, today)
+        ctx["peaks"] = ReportService.booking_peaks(start_month, today)
+
+        # Payment counts by status. Counts are manager-level; the labels make
+        # 'captured' read PAGADO (E3).
+        status_labels = dict(Payment.Status.choices)
+        ctx["payments_by_status"] = [
+            {"label": status_labels.get(row["status"], row["status"]), "count": row["count"]}
+            for row in Payment.objects.values("status").annotate(count=Count("id"))
+        ]
 
         # Money figures and customer PII are owner-only. Managers get the
         # operational booking counts; nothing else is even computed, so a

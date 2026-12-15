@@ -13,6 +13,35 @@ logger = logging.getLogger(__name__)
 
 class PaymentService:
     @staticmethod
+    def _notify_admins_payment(payment):
+        """F3: sales-alert email to the admin roles configured in Admin > Ajustes.
+
+        Fires on every captured payment (transfer confirmed, cash recorded,
+        cash collected, gateway confirm) so each sale/reservation reaches
+        superadmin + dueno by default. Delivery (email, no push) lives in
+        ``NotificationService.notify_admins``.
+        """
+        from apps.common.services import site_config
+        from apps.common.timefmt import fmt_date, fmt_time
+        from apps.notifications.tasks import notify_admins_task
+
+        booking = payment.booking
+        symbol = site_config().currency_symbol
+        notify_admins_task.delay(
+            "admin_payment_confirmed",
+            {
+                "user": payment.user.email if payment.user else "",
+                "amount": f"{symbol}{payment.amount}",
+                "method": payment.get_method_display(),
+                "court": booking.court.name if booking else "",
+                "date": fmt_date(booking.date) if booking else "",
+                "time": fmt_time(booking.start_time) if booking else "",
+                "payment_id": payment.id,
+                "booking_id": booking.id if booking else "",
+            },
+        )
+
+    @staticmethod
     def confirm(payment):
         payment.status = Payment.Status.CAPTURED
         payment.save(update_fields=["status", "updated_at"])
@@ -22,6 +51,7 @@ class PaymentService:
             "payment_success",
             data={"amount": f"${payment.amount}", "payment_id": payment.id},
         )
+        PaymentService._notify_admins_payment(payment)
         return payment
 
     @staticmethod
@@ -85,6 +115,7 @@ class PaymentService:
             "transfer_confirmed",
             data={"amount": f"${payment.amount}", "payment_id": payment.id},
         )
+        PaymentService._notify_admins_payment(payment)
         return payment
 
     @staticmethod
@@ -203,6 +234,10 @@ class PaymentService:
                     "booking_id": booking.id,
                 },
             )
+        else:
+            # Cash recorded at the counter: the sale is done, so the
+            # sales-alert email goes out too (F3).
+            PaymentService._notify_admins_payment(payment)
         return payment
 
     @staticmethod
@@ -237,6 +272,8 @@ class PaymentService:
                 "payment_id": payment.id,
             },
         )
+        # Money collected at the venue: the sales alert goes out here too (F3).
+        PaymentService._notify_admins_payment(payment)
         return payment
 
     @staticmethod

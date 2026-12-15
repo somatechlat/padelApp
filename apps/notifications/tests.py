@@ -77,7 +77,13 @@ class TestTaskDispatch:
     def test_task_sends_email_when_preferred(self, user, mailoutbox):
         from apps.notifications.tasks import notify_task
 
-        notify_task.delay(user.id, "booking_confirmed", "Titulo", "Cuerpo", {})
+        notify_task.delay(
+            user.id,
+            "booking_confirmed",
+            "",
+            "",
+            {"court": "C1", "date": "2026-08-15", "time": "10:00", "duration": 90, "booking_id": 1},
+        )
         from apps.notifications.models import Notification
 
         assert Notification.objects.filter(user=user).exists()
@@ -323,7 +329,11 @@ class TestClientEmailChanges:
     def test_every_email_carries_the_inline_logo(self, user, mailoutbox):
         from apps.notifications.services import NotificationService
 
-        NotificationService.notify(user, "booking_cancelled", data={})
+        NotificationService.notify(
+            user,
+            "booking_cancelled",
+            data={"court": "Cancha 1", "date": "20/10/2026", "time": "20:00", "booking_id": 1},
+        )
         assert len(mailoutbox) == 1
         mail = mailoutbox[0]
         html = mail.alternatives[0][0]

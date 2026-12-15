@@ -1,7 +1,12 @@
 from django.contrib import admin
 
 from apps.adminpanel.admin_base import RoleGatedAdmin
-from apps.notifications.models import DeviceToken, Notification, NotificationPreference
+from apps.notifications.models import (
+    DeviceToken,
+    EmailTemplate,
+    Notification,
+    NotificationPreference,
+)
 
 
 @admin.register(Notification)
@@ -27,3 +32,10 @@ class NotificationPreferenceAdmin(RoleGatedAdmin):
 class DeviceTokenAdmin(RoleGatedAdmin):
     list_display = ("user", "platform", "token", "is_active", "created_at")
     list_filter = ("platform", "is_active")
+
+
+@admin.register(EmailTemplate)
+class EmailTemplateAdmin(RoleGatedAdmin):
+    list_display = ("key", "language", "subject", "updated_at")
+    list_filter = ("language",)
+    search_fields = ("key", "subject")

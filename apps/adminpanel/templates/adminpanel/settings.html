@@ -51,15 +51,8 @@
         <input type="url" name="instagram_url" value="{{ club.instagram_url }}">
       </div>
       <div style="display: flex; flex-direction: column; gap: 8px;">
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">EMAIL AVISO DE RESERVAS</label>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">EMAIL EXTRA PARA AVISOS (opcional)</label>
         <input type="email" name="booking_alert_email" value="{{ club.booking_alert_email }}" placeholder="reservas@tuclub.com">
-      </div>
-      <div style="display: flex; flex-direction: column; gap: 8px;">
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">PUSH A ADMINS EN CADA RESERVA</label>
-        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
-          <input type="checkbox" name="booking_alert_push" value="1" {% if club.booking_alert_push %}checked{% endif %} style="width: auto;">
-          Enviar push a administradores
-        </label>
       </div>
       <div style="display: flex; flex-direction: column; gap: 8px;">
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">LOGO DEL CLUB</label>
@@ -293,5 +286,103 @@ function openEditPolicy(id, hours, penalty, noshow, hold, maxHolds) {
       {% endfor %}
     </tbody>
   </table>
+</div>
+
+<!-- AVISOS DE VENTAS POR CORREO (F3/F4/F9) -->
+<div class="section-header" style="margin-top: 40px;">
+  <div class="section-title">Avisos de Ventas por Correo</div>
+</div>
+
+<div class="table-container" style="margin-bottom: 40px; padding: 28px;">
+  <form method="post" style="display: flex; flex-direction: column; gap: 16px;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="update_notify_roles">
+    <div style="font-size: 13px; color: var(--text-muted); line-height: 1.6;">
+      Cada venta o reserva confirmada (app, manual o de cliente no registrado) envia un correo
+      a los roles marcados. Los administradores no usan la app: el aviso llega por correo,
+      el push es solo para el cliente.
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 24px;">
+      <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600;">
+        <input type="checkbox" name="notify_sales_superadmin" value="1" {% if site_config.notify_sales_superadmin %}checked{% endif %} style="width: auto;">
+        Superadmin
+      </label>
+      <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600;">
+        <input type="checkbox" name="notify_sales_dueno" value="1" {% if site_config.notify_sales_dueno %}checked{% endif %} style="width: auto;">
+        Dueno
+      </label>
+      <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600;">
+        <input type="checkbox" name="notify_sales_gerente" value="1" {% if site_config.notify_sales_gerente %}checked{% endif %} style="width: auto;">
+        Gerente
+      </label>
+      <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600;">
+        <input type="checkbox" name="notify_sales_recepcionista" value="1" {% if site_config.notify_sales_recepcionista %}checked{% endif %} style="width: auto;">
+        Recepcionista
+      </label>
+    </div>
+    <div style="display: flex; justify-content: flex-end;">
+      <button type="submit" class="btn">Guardar Avisos de Ventas</button>
+    </div>
+  </form>
+</div>
+
+<!-- TEXTOS DE LOS CORREOS (F5/F6) -->
+<div class="section-header" style="margin-top: 40px;">
+  <div class="section-title">Textos de los Correos</div>
+</div>
+
+<div class="table-container" style="margin-bottom: 40px; padding: 28px;">
+  <form method="post" style="display: flex; flex-direction: column; gap: 16px;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save_email_templates">
+    <div style="font-size: 13px; color: var(--text-muted); line-height: 1.6;">
+      Edita el asunto y el cuerpo de cada correo (es / en). Los textos guardados son los que se
+      envian (son la fuente de verdad): asunto y cuerpo son obligatorios. En el cuerpo se pueden
+      usar las variables indicadas en cada plantilla (por ejemplo <code>{court}</code>,
+      <code>{date}</code>, <code>{amount}</code>). Las plantillas <strong>shell_*</strong> son
+      los textos de marca (nombre del club, saludo de cabecera y pie): solo usan el campo
+      "Cuerpo". "Restaurar textos" devuelve la plantilla a los textos originales del sistema.
+    </div>
+
+    {% for row in email_template_rows %}
+    <input type="hidden" name="template_key" value="{{ row.key }}">
+    <details style="border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 16px;" {% if row.shell %}open{% endif %}>
+      <summary style="cursor: pointer; font-size: 14px; font-weight: 800; text-transform: uppercase;">
+        {{ row.key }}
+        {% if row.shell %}<span class="badge badge-active" style="margin-left: 8px;">TEXTO DE MARCA</span>{% endif %}
+      </summary>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 14px;">
+        {% for lang in row.langs %}
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="font-size: 12px; font-weight: 800; color: var(--text-muted);">IDIOMA {{ lang.code|upper }}</div>
+          <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">ASUNTO</label>
+          <input type="text" name="tpl_{{ row.key }}_{{ lang.code }}_subject"
+                 value="{{ lang.subject }}"
+                 placeholder="Texto por defecto" maxlength="200" {% if row.shell %}disabled{% endif %}>
+          <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">CUERPO (texto plano)</label>
+          <textarea name="tpl_{{ row.key }}_{{ lang.code }}_body_text" rows="4"
+                    placeholder="Texto por defecto">{{ lang.body_text }}</textarea>
+          {% if not row.shell %}
+          <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">CUERPO HTML (opcional, dentro del diseno de marca)</label>
+          <textarea name="tpl_{{ row.key }}_{{ lang.code }}_body_html" rows="4"
+                    placeholder="HTML opcional">{{ lang.body_html }}</textarea>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <div style="display: flex; justify-content: flex-end; margin-top: 10px;">
+        <button type="submit" name="reset_key" value="{{ row.key }}" formnovalidate
+                class="btn btn-sm btn-outline"
+                onclick="return confirm('¿Restaurar la plantilla {{ row.key }} a los textos del sistema?');">
+          Restaurar textos
+        </button>
+      </div>
+    </details>
+    {% endfor %}
+
+    <div style="display: flex; justify-content: flex-end;">
+      <button type="submit" class="btn">Guardar Textos de Correos</button>
+    </div>
+  </form>
 </div>
 {% endblock %}

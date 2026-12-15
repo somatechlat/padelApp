@@ -15,6 +15,7 @@ from apps.adminpanel.mixins import StaffRequiredMixin
 from apps.bookings.models import Booking
 from apps.courts.models import Court
 from apps.payments.models import Payment
+from apps.reports.services import ReportService
 from apps.scheduling.models import MaintenanceWindow, TimeSlot
 from apps.security.services import log_event
 
@@ -101,6 +102,13 @@ class DashboardView(StaffRequiredMixin, TemplateView):
             or 0
         )
         ctx["revenue_today"] = revenue
+
+        # C10: bookings per channel (App / WhatsApp / Llamada / Mostrador).
+        # Counted defensively: Booking.channel lands with the reservations
+        # work and may be a single choice, a multi-flag or split booleans.
+        ctx["channel_counts"] = ReportService.bookings_by_channel(
+            Booking.objects.filter(date=today)
+        )
 
         ctx["alerts"] = {
             "mantenimiento_hoy": MaintenanceWindow.objects.filter(start__date=today).count(),

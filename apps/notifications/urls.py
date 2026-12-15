@@ -1,6 +1,7 @@
 from django.urls import path
 
 from apps.notifications.views import (
+    NotificationDetailView,
     NotificationListView,
     NotificationReadAllView,
     NotificationReadView,
@@ -21,5 +22,6 @@ urlpatterns = [
         "notifications/read-all/", NotificationReadAllView.as_view(), name="notification-read-all"
     ),
     path("notifications/<int:pk>/read/", NotificationReadView.as_view(), name="notification-read"),
+    path("notifications/<int:pk>/", NotificationDetailView.as_view(), name="notification-detail"),
     path("notifications/preferences/", PreferenceListView.as_view(), name="preferences"),
 ]
