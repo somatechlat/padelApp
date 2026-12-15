@@ -31,6 +31,8 @@ class ClubInfoView(generics.RetrieveAPIView):
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
         if instance is None:
+            from apps.courts.config import club_config
+
             return Response(
                 {
                     "id": None,
@@ -57,6 +59,7 @@ class ClubInfoView(generics.RetrieveAPIView):
                     "daily_close": f"{DEFAULT_CLOSE:%H:%M}",
                     "timezone": "",
                     "currency": "USD",
+                    "config": club_config(),
                 }
             )
         serializer = self.get_serializer(instance)

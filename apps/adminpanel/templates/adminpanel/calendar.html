@@ -3,53 +3,130 @@
 {% block page_title %}CALENDARIO DE CANCHAS{% endblock %}
 
 {% block content %}
+{% url 'adminpanel:calendar' as cal_url %}
 <div class="section-header">
-  <div style="display: flex; align-items: center; gap: 16px;">
-    <a href="?date={{ prev_day }}" class="btn btn-sm btn-outline">&larr; Anterior</a>
-    <span style="font-size: 20px; font-weight: 800; text-transform: uppercase;">{{ day|date:"l, d F Y" }}</span>
-    <a href="?date={{ next_day }}" class="btn btn-sm btn-outline">Siguiente &rarr;</a>
+  <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+    {% if view == 'week' %}
+      <a href="?view=week&date={{ prev_week|date:'Y-m-d' }}" class="btn btn-sm btn-outline">← Anterior</a>
+      <span style="font-size: 20px; font-weight: 800; text-transform: uppercase;">Semana {{ week_start|date:"d M" }} — {{ week_end|date:"d M Y" }}</span>
+      <a href="?view=week&date={{ next_week|date:'Y-m-d' }}" class="btn btn-sm btn-outline">Siguiente →</a>
+    {% elif view == 'month' %}
+      <a href="?view=month&date={{ prev_month|date:'Y-m-d' }}" class="btn btn-sm btn-outline">← Anterior</a>
+      <span style="font-size: 20px; font-weight: 800; text-transform: uppercase;">{{ month_label }}</span>
+      <a href="?view=month&date={{ next_month|date:'Y-m-d' }}" class="btn btn-sm btn-outline">Siguiente →</a>
+    {% elif view == 'year' %}
+      <a href="?view=year&date={{ prev_year }}-01-01" class="btn btn-sm btn-outline">← Anterior</a>
+      <span style="font-size: 20px; font-weight: 800; text-transform: uppercase;">{{ year }}</span>
+      <a href="?view=year&date={{ next_year }}-01-01" class="btn btn-sm btn-outline">Siguiente →</a>
+    {% else %}
+      <a href="?view=day&date={{ prev_day|date:'Y-m-d' }}" class="btn btn-sm btn-outline">← Anterior</a>
+      <span style="font-size: 20px; font-weight: 800; text-transform: uppercase;">{{ day|date:"l, d F Y" }}</span>
+      <a href="?view=day&date={{ next_day|date:'Y-m-d' }}" class="btn btn-sm btn-outline">Siguiente →</a>
+    {% endif %}
+    <span style="display: flex; gap: 6px; margin-left: 8px;">
+      <a href="?view=day&date={{ day|date:'Y-m-d' }}" class="btn btn-sm {% if view == 'day' %}btn-outline{% else %}btn-sm{% endif %}">Día</a>
+      <a href="?view=week&date={{ day|date:'Y-m-d' }}" class="btn btn-sm">Semana</a>
+      <a href="?view=month&date={{ day|date:'Y-m-d' }}" class="btn btn-sm">Mes</a>
+      <a href="?view=year&date={{ day|date:'Y-m-d' }}" class="btn btn-sm">Año</a>
+    </span>
   </div>
-  <button onclick="document.getElementById('modal-booking').style.display='flex'" class="btn">+ Reserva Manual (Recepcion)</button>
+  <div style="display: flex; gap: 10px;">
+    <button type="button" onclick="openBlockModal('', '')" class="btn btn-outline" style="color: var(--accent-red); border-color: var(--accent-red);">Bloquear / Academia</button>
+    <button type="button" onclick="openBookingModal()" class="btn">+ Reserva Manual (Recepcion)</button>
+  </div>
 </div>
 
-<!-- Modal Manual Booking -->
+<!-- ═══════════════ MODAL CREAR RESERVA MANUAL (C6–C8) ═══════════════ -->
 <div id="modal-booking" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center;">
-  <div class="card" style="width: 440px; padding: 32px; gap: 20px;">
+  <div class="card" style="width: 480px; padding: 32px; gap: 20px; max-height: 92vh; overflow-y: auto;">
     <div style="font-size: 20px; font-weight: 800; text-transform: uppercase;">Crear Reserva Manual</div>
-    <form method="post">
+    <form method="post" id="form-booking">
       {% csrf_token %}
       <input type="hidden" name="action" value="create_booking">
-      <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
-      
+      <input type="hidden" name="view" value="{{ view }}">
+      <input type="hidden" name="date" id="booking-date-hidden" value="{{ day|date:'Y-m-d' }}">
+
       <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">SELECCIONAR CANCHA</label>
-        <select name="court_id" required>
+        <select name="court_id" id="booking-court" onchange="refreshFreeStarts(); refreshPrice();">
           {% for c in courts %}
-          <option value="{{ c.id }}">{{ c.name }} ({{ c.get_court_type_display }})</option>
+          <option value="{{ c.id }}">{{ c.name }}</option>
           {% endfor %}
         </select>
 
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">SELECCIONAR CLIENTE</label>
-        <select name="user_id" required>
-          {% for u in all_users %}
-          <option value="{{ u.id }}">{{ u.email }} ({{ u.full_name }})</option>
-          {% endfor %}
-        </select>
+        <div style="display: flex; align-items: center; gap: 10px; margin-top: 4px;">
+          <input type="checkbox" name="guest_mode" id="guest-mode" value="1" onchange="toggleGuestMode()" style="width: 18px; height: 18px;">
+          <label for="guest-mode" style="font-size: 13px; font-weight: 800;">CLIENTE NO REGISTRADO</label>
+        </div>
 
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">HORA DE INICIO</label>
-        <input type="time" name="start_time" value="{{ slot_open|time:'H:i' }}" required>
+        <!-- Cliente registrado (se oculta si el anterior está marcado) -->
+        <div id="registered-fields" style="display: flex; flex-direction: column; gap: 12px;">
+          <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">SELECCIONAR CLIENTE</label>
+          <select name="user_id" id="booking-user">
+            {% for u in all_users %}
+            <option value="{{ u.id }}">{{ u.email }} ({{ u.full_name }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Cliente NO registrado: NOMBRE COMPLETO / TELÉFONO / CORREO -->
+        <div id="guest-fields" style="display: none; flex-direction: column; gap: 12px;">
+          <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">NOMBRE COMPLETO</label>
+          <input type="text" name="guest_full_name" id="guest-full-name" minlength="2" placeholder="Nombre y apellido">
+
+          <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TELEFONO</label>
+          <input type="tel" name="guest_phone" id="guest-phone" placeholder="099 999 9999">
+
+          <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">CORREO</label>
+          <input type="email" name="guest_email" id="guest-email" placeholder="cliente@correo.com" oninput="lookupGuestEmail()">
+          <div id="guest-email-notice" style="display: none; font-size: 12px; font-weight: 700; padding: 8px 10px; border-radius: 6px;"></div>
+        </div>
+
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">FECHA</label>
+        <input type="date" name="date_display" id="booking-date" value="{{ day|date:'Y-m-d' }}" onchange="document.getElementById('booking-date-hidden').value=this.value; refreshFreeStarts(); refreshPrice();">
+
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">HORA DE INICIO (SOLO HORARIOS LIBRES)</label>
+        <select name="start_time" id="booking-start" onchange="refreshPrice()" required>
+          <option value="{{ slot_open|time:'H:i' }}">{{ slot_open|time:'H:i' }}</option>
+        </select>
 
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">DURACION (MINUTOS)</label>
-        <select name="duration">
-          <option value="60">60 Minutos</option>
-          <option value="90">90 Minutos</option>
-          <option value="120">120 Minutos</option>
+        <select name="duration" id="booking-duration" onchange="refreshFreeStarts(); refreshPrice();">
+          {% for d in durations %}
+          <option value="{{ d }}" {% if d == 90 %}selected{% endif %}>{{ d }} Minutos</option>
+          {% endfor %}
         </select>
 
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">JUGADORES (EL PRECIO ES POR PERSONA)</label>
-        <select name="players">
-          {% for n in "12345678" %}<option value="{{ n }}" {% if n == "1" %}selected{% endif %}>{{ n }}</option>{% endfor %}
+        <select name="players" id="booking-players" onchange="refreshPrice()">
+          {% for n in players_range %}<option value="{{ n }}" {% if n == 4 %}selected{% endif %}>{{ n }}</option>{% endfor %}
         </select>
+
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">CANAL DE LA RESERVA</label>
+        <div style="display: flex; gap: 18px;">
+          <span style="display: flex; align-items: center; gap: 6px;">
+            <input type="checkbox" name="channel_whatsapp" id="channel-whatsapp" value="1" style="width: 16px; height: 16px;">
+            <label for="channel-whatsapp" style="font-size: 13px; font-weight: 700;">WHATSAPP ☐</label>
+          </span>
+          <span style="display: flex; align-items: center; gap: 6px;">
+            <input type="checkbox" name="channel_llamada" id="channel-llamada" value="1" style="width: 16px; height: 16px;">
+            <label for="channel-llamada" style="font-size: 13px; font-weight: 700;">LLAMADA ☐</label>
+          </span>
+        </div>
+
+        <!-- E1: desglose del precio, banda por franja de 30 minutos -->
+        <div id="price-preview" style="display: none; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; font-size: 12px;">
+          <div style="font-weight: 800; text-transform: uppercase; margin-bottom: 6px;">Desglose del precio</div>
+          <div id="price-breakdown"></div>
+          <div style="margin-top: 8px; font-size: 14px; font-weight: 800;">
+            TOTAL: <span id="price-total" style="color: var(--accent);"></span>
+            <span style="font-weight: 600; color: var(--text-muted);">(<span id="price-per-person"></span>/persona)</span>
+          </div>
+        </div>
+
+        <div style="font-size: 11px; color: var(--text-muted);">
+          La politica de cancelacion se da por aceptada en recepcion (F8) al confirmar.
+        </div>
       </div>
 
       <div style="display: flex; justify-content: flex-end; gap: 12px;">
@@ -60,13 +137,98 @@
   </div>
 </div>
 
+<!-- ═══════════════ MODAL BLOQUEAR / ACADEMIA (C2–C4) ═══════════════ -->
+<div id="modal-block" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center;">
+  <div class="card" style="width: 500px; padding: 32px; gap: 20px; max-height: 92vh; overflow-y: auto;">
+    <div style="font-size: 20px; font-weight: 800; text-transform: uppercase;">Bloquear / Academia</div>
+    <form method="post" id="form-block">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_block">
+      <input type="hidden" name="view" value="{{ view }}">
+      <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+
+      <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">MOTIVO (SE MUESTRA EN EL CALENDARIO)</label>
+        <input type="text" name="reason" id="block-reason" value="Academia" placeholder="Academia">
+
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">CANCHA</label>
+        <select name="court_id" id="block-court" onchange="refreshBlockConflicts()">
+          {% for c in courts %}
+          <option value="{{ c.id }}">{{ c.name }}</option>
+          {% endfor %}
+        </select>
+
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">DIAS DE LA SEMANA</label>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+          {% for num, label in weekdays %}
+          <span style="display: flex; align-items: center; gap: 4px;">
+            <input type="checkbox" name="weekdays" value="{{ num }}" id="block-wd-{{ num }}" onchange="refreshBlockConflicts()" style="width: 16px; height: 16px;">
+            <label for="block-wd-{{ num }}" style="font-size: 12px; font-weight: 700;">{{ label }}</label>
+          </span>
+          {% endfor %}
+        </div>
+
+        <div style="display: flex; gap: 12px;">
+          <div style="flex: 1;">
+            <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">HORA DE INICIO</label>
+            <input type="time" name="start_time" id="block-start" value="17:00" onchange="refreshBlockConflicts()" required>
+          </div>
+          <div style="flex: 1;">
+            <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">HORA DE FIN</label>
+            <input type="time" name="end_time" id="block-end" value="19:00" onchange="refreshBlockConflicts()" required>
+          </div>
+        </div>
+
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">¿SOLO ESTA VEZ O SE REPITE?</label>
+        <div style="display: flex; gap: 18px;">
+          <span style="display: flex; align-items: center; gap: 6px;">
+            <input type="radio" name="repeat" id="repeat-once" value="once" checked onchange="toggleRepeat()" style="width: 16px; height: 16px;">
+            <label for="repeat-once" style="font-size: 13px; font-weight: 700;">Solo esta vez</label>
+          </span>
+          <span style="display: flex; align-items: center; gap: 6px;">
+            <input type="radio" name="repeat" id="repeat-weekly" value="weekly" onchange="toggleRepeat()" style="width: 16px; height: 16px;">
+            <label for="repeat-weekly" style="font-size: 13px; font-weight: 700;">Se repite (cada semana)</label>
+          </span>
+        </div>
+
+        <div id="block-enddate-row" style="display: none;">
+          <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">HASTA (OPCIONAL, SOLO SI SE REPITE)</label>
+          <input type="date" name="end_date" id="block-end-date" onchange="refreshBlockConflicts()">
+        </div>
+
+        <div style="font-size: 11px; color: var(--text-muted);">
+          "Solo esta vez" bloquea la proxima ocurrencia de cada dia marcado.
+          "Se repite" crea una regla semanal que se puede quitar desde este calendario.
+          <strong>Un bloqueo nunca borra ni mueve una reserva existente.</strong>
+        </div>
+
+        <div id="block-warning" style="display: none; border: 1px solid var(--accent-red); border-radius: 8px; padding: 12px; font-size: 12px; color: var(--accent-red);">
+          <div style="font-weight: 800;" id="block-warning-text"></div>
+          <div id="block-warning-list"></div>
+          <label style="display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 700;">
+            <input type="checkbox" name="force" value="1" style="width: 16px; height: 16px;">
+            Entiendo: las reservas NO se modificaran
+          </label>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 12px;">
+        <button type="button" onclick="document.getElementById('modal-block').style.display='none'" class="btn btn-outline">Cancelar</button>
+        <button type="submit" class="btn">Aplicar Bloqueo</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if view == 'day' %}
+<!-- ═══════════════ VISTA DIA ═══════════════ -->
 <div class="table-container">
   <table class="calendar-table">
     <thead>
       <tr>
         <th style="width: 100px;">Hora</th>
         {% for c in courts %}
-        <th>{{ c.name }} <span style="font-size: 10px; color: var(--accent);">({{ c.get_court_type_display }})</span></th>
+        <th>{{ c.name }}</th>
         {% endfor %}
       </tr>
     </thead>
@@ -79,22 +241,31 @@
           {% if slot %}
             <div class="slot-cell slot-{{ slot.status }}" style="display: flex; justify-content: space-between; align-items: center;">
               <div>
+                {% if slot.status == 'blocked' %}
+                <div style="text-transform: uppercase; font-weight: 800;">{{ slot.block_label }}</div>
+                {% if slot.block_rule %}<div style="font-size: 10px; color: var(--accent);">↻ se repite cada semana</div>{% endif %}
+                {% else %}
                 <div style="text-transform: uppercase; font-weight: 800;">{{ slot.get_status_display }}</div>
+                {% endif %}
                 {% for b in day_bookings %}
-                <div style="font-size: 11px; color: var(--text-primary); margin-top: 2px; display: flex; align-items: center; gap: 4px;">
-                  {{ b.user.email|truncatechars:18 }}
+                <div style="font-size: 11px; color: var(--text-primary); margin-top: 2px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
+                  {{ b.display_name|truncatechars:18 }}
+                  {% if b.paid %}<span class="badge badge-captured" style="font-size: 9px; padding: 1px 5px;">PAGADO</span>{% endif %}
+                  <span style="font-size: 9px; color: var(--text-muted);">{{ b.channel_display }}</span>
                   {% if b.status == 'confirmed' or b.status == 'pending_payment' %}
-                  <form method="post" style="margin: 0;" onsubmit="return confirm('Cancelar reserva de {{ b.user.email }}?');">
+                  <form method="post" style="margin: 0;" onsubmit="return confirm('Cancelar reserva de {{ b.display_name|escapejs }}?');">
                     {% csrf_token %}
                     <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+                    <input type="hidden" name="view" value="day">
                     <input type="hidden" name="action" value="cancel_booking">
                     <input type="hidden" name="booking_id" value="{{ b.id }}">
                     <button type="submit" style="background: #dc3545; color: #fff; border: none; border-radius: 4px; padding: 1px 5px; font-size: 9px; cursor: pointer;">Cancelar</button>
                   </form>
                   {% if b.status == 'confirmed' %}
-                  <form method="post" style="margin: 0;" onsubmit="return confirm('Marcar no-show a {{ b.user.email }}?');">
+                  <form method="post" style="margin: 0;" onsubmit="return confirm('Marcar no-show a {{ b.display_name|escapejs }}?');">
                     {% csrf_token %}
                     <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+                    <input type="hidden" name="view" value="day">
                     <input type="hidden" name="action" value="mark_noshow">
                     <input type="hidden" name="booking_id" value="{{ b.id }}">
                     <button type="submit" style="background: #ff8c00; color: #fff; border: none; border-radius: 4px; padding: 1px 5px; font-size: 9px; cursor: pointer;">No-Show</button>
@@ -104,19 +275,28 @@
                 </div>
                 {% endfor %}
               </div>
-              <form method="post" style="margin: 0;">
-                {% csrf_token %}
-                <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+              <div style="display: flex; flex-direction: column; gap: 4px;">
                 {% if slot.status == 'available' %}
+                <form method="post" style="margin: 0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+                  <input type="hidden" name="view" value="day">
                   <input type="hidden" name="action" value="block_slot">
                   <input type="hidden" name="slot_id" value="{{ slot.id }}">
                   <button type="submit" class="btn btn-sm btn-outline" style="padding: 2px 6px; font-size: 10px; color: var(--accent-red); border-color: var(--accent-red);">Bloquear</button>
+                </form>
+                <button type="button" onclick="openBlockModal('{{ slot.court_id }}', '{{ slot.start|time:'H:i' }}')" class="btn btn-sm btn-outline" style="padding: 2px 6px; font-size: 10px;">Academia</button>
                 {% elif slot.status == 'blocked' %}
+                <form method="post" style="margin: 0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+                  <input type="hidden" name="view" value="day">
                   <input type="hidden" name="action" value="unblock_slot">
                   <input type="hidden" name="slot_id" value="{{ slot.id }}">
                   <button type="submit" class="btn btn-sm btn-outline" style="padding: 2px 6px; font-size: 10px; color: var(--accent); border-color: var(--accent);">Liberar</button>
+                </form>
                 {% endif %}
-              </form>
+              </div>
             </div>
           {% else %}
             <span style="color: var(--text-muted); font-size: 11px;">--</span>
@@ -128,4 +308,248 @@
     </tbody>
   </table>
 </div>
+
+<!-- Bloqueos recurrentes: se quitan desde aqui -->
+<div class="section-header" style="margin-top: 32px;">
+  <div class="section-title">Bloqueos recurrentes (Academia)</div>
+</div>
+<div class="table-container">
+  <table>
+    <thead>
+      <tr><th>Motivo</th><th>Cancha</th><th>Dias</th><th>Horario</th><th>Hasta</th><th>Accion</th></tr>
+    </thead>
+    <tbody>
+      {% for rule in block_rules %}
+      <tr>
+        <td style="font-weight: 800;">{{ rule.reason }}</td>
+        <td>{{ rule.court.name }}</td>
+        <td>{{ rule.weekdays_display }}</td>
+        <td>{{ rule.start_time|time:'H:i' }} – {{ rule.end_time|time:'H:i' }}</td>
+        <td>{% if rule.end_date %}{{ rule.end_date|date:'d/m/Y' }}{% else %}Sin fecha fin{% endif %}</td>
+        <td>
+          <form method="post" style="margin: 0;" onsubmit="return confirm('Eliminar el bloqueo {{ rule.reason|escapejs }}? Se liberaran sus horarios.');">
+            {% csrf_token %}
+            <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+            <input type="hidden" name="view" value="day">
+            <input type="hidden" name="action" value="delete_block_rule">
+            <input type="hidden" name="rule_id" value="{{ rule.id }}">
+            <button type="submit" class="btn btn-sm" style="background: #dc3545; color: #fff;">Eliminar regla</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Sin bloqueos recurrentes.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% elif view == 'week' %}
+<!-- ═══════════════ VISTA SEMANA (C5) ═══════════════ -->
+<div class="table-container">
+  <table>
+    <thead>
+      <tr>
+        {% for d in week_days %}<th style="text-align: center;">{{ d.label }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        {% for d in week_days %}
+        <td style="text-align: center; padding: 18px 8px; {% if d.is_today %}background: rgba(206, 220, 41, 0.08);{% endif %}">
+          <div style="font-size: 15px; font-weight: 800;">{{ d.date|date:"d/m" }}</div>
+          <div style="font-size: 12px; margin-top: 8px;">{{ d.bookings }} reserva{{ d.bookings|pluralize }}</div>
+          <div style="font-size: 12px; color: var(--accent-red);">{{ d.blocked }} bloqueo{{ d.blocked|pluralize }}</div>
+          <a href="?view=day&date={{ d.date|date:'Y-m-d' }}" class="btn btn-sm btn-outline" style="margin-top: 10px;">Ver dia →</a>
+        </td>
+        {% endfor %}
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+{% elif view == 'month' %}
+<!-- ═══════════════ VISTA MES (C5) ═══════════════ -->
+<div class="table-container">
+  <table>
+    <thead>
+      <tr>
+        <th style="text-align: center;">Lun</th><th style="text-align: center;">Mar</th>
+        <th style="text-align: center;">Mie</th><th style="text-align: center;">Jue</th>
+        <th style="text-align: center;">Vie</th><th style="text-align: center;">Sab</th>
+        <th style="text-align: center;">Dom</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for week in month_weeks %}
+      <tr>
+        {% for d in week %}
+        <td style="text-align: center; padding: 10px 6px; vertical-align: top; {% if d.is_today %}background: rgba(206, 220, 41, 0.12);{% endif %}{% if not d.in_month %}opacity: 0.35;{% endif %}">
+          <a href="?view=day&date={{ d.date|date:'Y-m-d' }}" style="font-weight: 800; color: var(--text-primary); text-decoration: none;">{{ d.day_num }}</a>
+          <div style="font-size: 11px; margin-top: 4px;">{{ d.bookings }} res.</div>
+          {% if d.blocked %}<div style="font-size: 11px; color: var(--accent-red);">{{ d.blocked }} bloq.</div>{% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% else %}
+<!-- ═══════════════ VISTA AÑO (C5) ═══════════════ -->
+<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;">
+  {% for m in months %}
+  <a href="?view=month&date={{ year }}-{{ m.number|stringformat:'02d' }}-01" class="card" style="text-decoration: none; padding: 20px; text-align: center;">
+    <div style="font-size: 16px; font-weight: 800; text-transform: uppercase;">{{ m.label }}</div>
+    <div style="font-size: 13px; color: var(--text-muted); margin-top: 8px;">{{ m.bookings }} reserva{{ m.bookings|pluralize }}</div>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<script>
+const CAL_URL = "{{ cal_url|escapejs }}";
+const csrfToken = document.querySelector('#form-booking [name=csrfmiddlewaretoken]').value;
+
+function openBookingModal() {
+  document.getElementById('modal-booking').style.display = 'flex';
+  refreshFreeStarts();
+  refreshPrice();
+}
+
+function toggleGuestMode() {
+  const on = document.getElementById('guest-mode').checked;
+  document.getElementById('guest-fields').style.display = on ? 'flex' : 'none';
+  document.getElementById('registered-fields').style.display = on ? 'none' : 'flex';
+  if (!on) document.getElementById('guest-email-notice').style.display = 'none';
+}
+
+function lookupGuestEmail() {
+  const email = document.getElementById('guest-email').value.trim();
+  const notice = document.getElementById('guest-email-notice');
+  if (!email) { notice.style.display = 'none'; return; }
+  fetch(CAL_URL + '?action=lookup_email&email=' + encodeURIComponent(email))
+    .then(r => r.json())
+    .then(data => {
+      notice.style.display = 'block';
+      if (data.exists) {
+        notice.style.color = 'var(--accent)';
+        notice.textContent = 'Este correo ya tiene cuenta: la reserva se vinculara a la cuenta existente' +
+          (data.full_name ? ' (' + data.full_name + ')' : '') + '.';
+      } else {
+        notice.style.color = 'var(--text-muted)';
+        notice.textContent = 'Sin cuenta con este correo: se creara una cuenta de cliente no registrado.';
+      }
+    })
+    .catch(() => { notice.style.display = 'none'; });
+}
+
+function refreshFreeStarts() {
+  const court = document.getElementById('booking-court').value;
+  const date = document.getElementById('booking-date-hidden').value;
+  const duration = document.getElementById('booking-duration').value;
+  const select = document.getElementById('booking-start');
+  fetch(CAL_URL + '?action=free_starts&court_id=' + court + '&date=' + date + '&duration_minutes=' + duration)
+    .then(r => r.json())
+    .then(data => {
+      const current = select.value;
+      select.innerHTML = '';
+      (data.starts || []).forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        select.appendChild(opt);
+      });
+      if (!select.options.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Sin horarios libres';
+        select.appendChild(opt);
+      } else if (Array.from(select.options).some(o => o.value === current)) {
+        select.value = current;
+      }
+      refreshPrice();
+    })
+    .catch(() => {});
+}
+
+function refreshPrice() {
+  const court = document.getElementById('booking-court').value;
+  const date = document.getElementById('booking-date-hidden').value;
+  const duration = document.getElementById('booking-duration').value;
+  const players = document.getElementById('booking-players').value;
+  const start = document.getElementById('booking-start').value;
+  const box = document.getElementById('price-preview');
+  if (!start) { box.style.display = 'none'; return; }
+  fetch(CAL_URL + '?action=price_preview&court_id=' + court + '&date=' + date +
+        '&start_time=' + start + '&duration_minutes=' + duration + '&players=' + players)
+    .then(r => r.json())
+    .then(data => {
+      const rows = (data.breakdown || []).map(seg =>
+        '<div style="display: flex; justify-content: space-between; gap: 8px;">' +
+        '<span>' + seg.segment_start + '–' + seg.segment_end + ' · ' + seg.band_name + '</span>' +
+        '<span>$' + seg.rate + '/persona/h</span></div>'
+      ).join('');
+      document.getElementById('price-breakdown').innerHTML = rows;
+      document.getElementById('price-total').textContent = '$' + data.price;
+      document.getElementById('price-per-person').textContent = '$' + data.per_person;
+      box.style.display = 'block';
+    })
+    .catch(() => { box.style.display = 'none'; });
+}
+
+function openBlockModal(courtId, startTime) {
+  if (courtId) document.getElementById('block-court').value = courtId;
+  if (startTime) {
+    document.getElementById('block-start').value = startTime;
+    const [h, m] = startTime.split(':').map(Number);
+    const endTotal = (h * 60 + m + 60) % (24 * 60);
+    document.getElementById('block-end').value =
+      String(Math.floor(endTotal / 60)).padStart(2, '0') + ':' + String(endTotal % 60).padStart(2, '0');
+    const weekday = {{ day.weekday }};
+    const box = document.getElementById('block-wd-' + weekday);
+    if (box) box.checked = true;
+  }
+  refreshBlockConflicts();
+  document.getElementById('modal-block').style.display = 'flex';
+}
+
+function toggleRepeat() {
+  const weekly = document.getElementById('repeat-weekly').checked;
+  document.getElementById('block-enddate-row').style.display = weekly ? 'block' : 'none';
+  refreshBlockConflicts();
+}
+
+function refreshBlockConflicts() {
+  const court = document.getElementById('block-court').value;
+  const start = document.getElementById('block-start').value;
+  const end = document.getElementById('block-end').value;
+  const repeat = document.getElementById('repeat-weekly').checked ? 'weekly' : 'once';
+  const endDate = document.getElementById('block-end-date').value;
+  const days = Array.from(document.querySelectorAll('#form-block input[name=weekdays]:checked'))
+    .map(cb => cb.value);
+  const warning = document.getElementById('block-warning');
+  if (!days.length || !start || !end) { warning.style.display = 'none'; return; }
+  let url = CAL_URL + '?action=block_conflicts&court_id=' + court + '&start_time=' + start +
+    '&end_time=' + end + '&repeat=' + repeat;
+  if (endDate) url += '&end_date=' + endDate;
+  days.forEach(d => { url += '&weekdays=' + d; });
+  fetch(url)
+    .then(r => r.json())
+    .then(data => {
+      if (data.count > 0) {
+        document.getElementById('block-warning-text').textContent =
+          'ATENCION: ' + data.count + ' reserva(s) ya vendidas en este rango. ' +
+          'NO se borraran ni moveran.';
+        document.getElementById('block-warning-list').innerHTML =
+          (data.bookings || []).map(b => '<div>· ' + b.date + ' ' + b.start + ' — ' + b.who + '</div>').join('');
+        warning.style.display = 'block';
+      } else {
+        warning.style.display = 'none';
+      }
+    })
+    .catch(() => { warning.style.display = 'none'; });
+}
+</script>
 {% endblock %}

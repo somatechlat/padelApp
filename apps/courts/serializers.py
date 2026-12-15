@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from apps.courts.config import club_config
 from apps.courts.models import Court, PromoBanner, Venue
 
 
@@ -11,6 +12,7 @@ class ClubInfoSerializer(serializers.ModelSerializer):
     logo_url = serializers.SerializerMethodField()
     daily_open = serializers.SerializerMethodField()
     daily_close = serializers.SerializerMethodField()
+    config = serializers.SerializerMethodField()
 
     class Meta:
         model = Venue
@@ -39,11 +41,16 @@ class ClubInfoSerializer(serializers.ModelSerializer):
             "daily_close",
             "timezone",
             "currency",
+            "config",
         ]
         read_only_fields = fields
 
     def _lang(self):
         return self.context.get("lang")
+
+    def get_config(self, obj):
+        """Admin-driven client settings (durations, limits, languages...)."""
+        return club_config()
 
     def get_daily_open(self, obj):
         return f"{obj.daily_open:%H:%M}"

@@ -155,7 +155,11 @@ class TestTimeBands:
 
         monday = _next_weekday(0)
         assert TariffService.compute(court, monday, 60, time(10, 0)) == Decimal("12.00")
-        assert TariffService.compute(court, monday, 60, time(5, 30)) == Decimal("12.00")
+        # Fully before the band (both 30-min segments out of window) = base rate.
+        assert TariffService.compute(court, monday, 60, time(5, 0)) == Decimal("12.00")
+        # E1: each 30-min segment is priced by its own band, so 05:30+60 mixes
+        # one base segment (05:30-06:00) and one in-band segment (06:00-06:30).
+        assert TariffService.compute(court, monday, 60, time(5, 30)) == Decimal("18.00")
 
     def test_band_without_start_time_does_not_apply_at_any_hour(self, court, morning_band):
         """`preview` may be called without a start time; a windowed rule must not leak."""

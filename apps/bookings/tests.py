@@ -150,12 +150,22 @@ class TestConcurrency:
                 results.append(b)
             except Exception as e:  # noqa: BLE001
                 results.append(e)
+            finally:
+                # Otherwise each thread's session stays open and blocks the
+                # test-database teardown (DROP DATABASE ... other users),
+                # which used to SIGKILL the whole pytest run.
+                django.db.connections.close_all()
 
-        threads = [threading.Thread(target=worker, args=(i,)) for i in range(50)]
+        # Bounded on purpose: hold() serializes these on a row lock
+        # (select_for_update), so a huge thread pool just burns the pytest
+        # timeout and gets SIGKILLed. Fail loud on a stall instead of hanging.
+        threads = [threading.Thread(target=worker, args=(i,)) for i in range(10)]
         for t in threads:
             t.start()
         for t in threads:
-            t.join()
+            t.join(timeout=30)
+        stuck = [t for t in threads if t.is_alive()]
+        assert not stuck, f"{len(stuck)} worker(s) still blocked on the slot lock"
 
         successes = [r for r in results if not isinstance(r, Exception)]
         assert len(successes) == 1

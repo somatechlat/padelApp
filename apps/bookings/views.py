@@ -58,10 +58,17 @@ class BookingViewSet(GenericViewSet, CreateModelMixin, ListModelMixin, RetrieveM
     def preview(self, request):
         serializer = BookingPreviewSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        quote = serializer.validated_data["_quote"]
+        # E1: price + per_person as before (the app consumes them), plus the
+        # per-30-min breakdown and whether the legacy 4-share default priced
+        # the quote because the request carried no party size.
         return Response(
             {
                 "price": str(serializer.validated_data["_price"]),
                 "per_person": str(serializer.validated_data["_per_person"]),
+                "players": quote["players"],
+                "players_assumed": quote["players_assumed"],
+                "breakdown": quote["breakdown"],
             }
         )
 

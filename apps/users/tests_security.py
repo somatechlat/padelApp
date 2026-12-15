@@ -202,6 +202,7 @@ class TestAuditTrail:
                 "date": day.isoformat(),
                 "start_time": "10:00",
                 "duration_minutes": 60,
+                "policy_accepted": True,
             },
             format="json",
         )

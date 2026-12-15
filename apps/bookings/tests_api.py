@@ -52,6 +52,7 @@ class TestBookingAPI:
                 "start_time": "10:00",
                 "duration_minutes": 60,
                 "players": 4,
+                "policy_accepted": True,
             },
         )
         assert resp.status_code == status.HTTP_201_CREATED
@@ -68,6 +69,7 @@ class TestBookingAPI:
                 "date": _future_day().isoformat(),
                 "start_time": "10:00",
                 "duration_minutes": 60,
+                "policy_accepted": True,
             },
         )
         assert resp.status_code == status.HTTP_201_CREATED
@@ -81,6 +83,7 @@ class TestBookingAPI:
                 "date": _future_day().isoformat(),
                 "start_time": "10:00",
                 "duration_minutes": 60,
+                "policy_accepted": True,
             },
         ).data
         resp = client.post(f"/api/bookings/{created['id']}/confirm/")
@@ -95,6 +98,7 @@ class TestBookingAPI:
                 "date": _future_day().isoformat(),
                 "start_time": "10:00",
                 "duration_minutes": 60,
+                "policy_accepted": True,
             },
         ).data
         resp = client.post(f"/api/bookings/{created['id']}/cancel/")
@@ -109,6 +113,7 @@ class TestBookingAPI:
                 "date": _future_day().isoformat(),
                 "start_time": "10:00",
                 "duration_minutes": 60,
+                "policy_accepted": True,
             },
         )
         resp = client.get("/api/bookings/")
@@ -126,6 +131,7 @@ class TestBookingAPI:
                 "date": _future_day().isoformat(),
                 "start_time": "10:00",
                 "duration_minutes": 60,
+                "policy_accepted": True,
             },
         ).data
         other = get_user_model().objects.create_user(email="o@test.com", password="pass12345")
