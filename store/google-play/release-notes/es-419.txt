@@ -1,6 +1,9 @@
-Primer lanzamiento de Andes Padel.
+Novedades:
 
-• Reserva canchas de pádel con disponibilidad en tiempo real
-• Paga de forma segura con tarjeta o transferencia
-• Inscríbete en partidos, torneos, ligas y clases de academia
-• Recordatorios push antes de tus partidos
+• Precio transparente: el desglose por franja horaria y día se muestra al reservar
+• Inicio renovado: un solo carrusel con eventos, torneos, ligas y noticias
+• Elige tu nivel y categoría al registrarte; solicita cambios desde tu perfil
+• "Recordarme": tu sesión se mantiene hasta que cierres sesión
+• Notificaciones del sistema y centro de notificaciones con opción de borrar
+• Cupos restantes y aviso de AGOTADO en cada actividad
+• Mejoras de estabilidad y correcciones

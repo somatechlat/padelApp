@@ -1,6 +1,9 @@
-Welcome to Andes Padel!
+What's new:
 
-• Book padel courts with live availability
-• Pay securely by card or transfer
-• Join matches, tournaments, leagues and academy classes
-• Get push reminders before your matches
+• Transparent pricing: see the price breakdown by time band and day when booking
+• Redesigned home: one carousel with events, tournaments, leagues and news
+• Choose your level and category at signup; request changes from your profile
+• "Remember me": your session lasts until you log out
+• System notifications and a notification center with delete
+• Spots left and SOLD OUT badge on every activity
+• Stability improvements and fixes

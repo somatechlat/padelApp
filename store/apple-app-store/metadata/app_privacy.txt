@@ -20,12 +20,11 @@ NOT collected — do not tick these
   • Usage Data / Analytics        — firebase_analytics is NOT a dependency
   • Location                      — the address shown is the club's, not the user's
   • Health & Fitness, Contacts, Browsing History, Search History
-  • Financial info (card numbers) — handled entirely by Stripe; never touches
-                                    our servers or the app
+  • Financial info (card numbers) — not collected. Payments are bank
+                                    transfer or cash; only a photo of the
+                                    transfer receipt is uploaded
 
 Third-party SDKs
-  • Stripe (payments)             — Purchase History / Payment info.
-                                    Card numbers go card → Stripe; we never see them.
   • Firebase Cloud Messaging      — push token (Identifiers), crash Diagnostics
   • firebase_analytics            — NOT bundled. If it is added later this
                                     questionnaire must be updated first.
