@@ -171,21 +171,27 @@ for v in json.load(sys.stdin)['data']:
 
   asc_post "/v1/appStoreVersionBuilds" "{\"data\":{\"type\":\"appStoreVersionBuilds\",\"relationships\":{\"appStoreVersion\":{\"data\":{\"type\":\"appStoreVersions\",\"id\":\"$version_id\"}},\"build\":{\"data\":{\"type\":\"builds\",\"id\":\"$build_id\"}}}}}" > /dev/null
 
-  # "What's New" from the store release notes (locked only before the FIRST release).
-  for loc in en-US es-ES; do
+  # "What's New" from the store release notes (locked only before the FIRST
+  # release). The metadata folder is es-ES but the ASC store locale is es-MX.
+  for pair in "en-US:en-US" "es-ES:es-MX"; do
+    loc="${pair%%:*}"; asc_loc="${pair##*:}"
     notes="../store/apple-app-store/metadata/$loc/release_notes.txt"
     [ -f "$notes" ] || continue
     whats_new=$(python3 -c "import json; print(json.dumps(open('$notes').read()))")
     loc_id=$(asc_get "/v1/appStoreVersions/$version_id/appStoreVersionLocalizations?limit=50" | python3 -c "
 import json, sys
 for l in json.load(sys.stdin)['data']:
-    if l['attributes']['locale'] == '$loc':
+    if l['attributes']['locale'] == '$asc_loc':
         print(l['id']); break
 " | head -1)
     if [ -n "$loc_id" ]; then
       asc_patch "/v1/appStoreVersionLocalizations/$loc_id" "{\"data\":{\"type\":\"appStoreVersionLocalizations\",\"id\":\"$loc_id\",\"attributes\":{\"whatsNew\":$whats_new}}}" > /dev/null
     else
-      asc_post "/v1/appStoreVersionLocalizations" "{\"data\":{\"type\":\"appStoreVersionLocalizations\",\"attributes\":{\"locale\":\"$loc\",\"whatsNew\":$whats_new},\"relationships\":{\"appStoreVersion\":{\"data\":{\"type\":\"appStoreVersions\",\"id\":\"$version_id\"}}}}}" > /dev/null
+      # A NEW localization also needs the required store attributes; reuse the
+      # ones already approved on the previous train locale instead of creating
+      # an incomplete entity that blocks review.
+      echo "ERROR: no $asc_loc localization on version $name — create it in App Store Connect first (an incomplete localization blocks review)." >&2
+      exit 1
     fi
   done
 
