@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -23,8 +21,12 @@ import 'package:padel_app/main.dart' as app;
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  final email = Platform.environment['E2E_EMAIL'] ?? 'cliente@andespadelclub.com';
-  final password = Platform.environment['E2E_PASSWORD'] ?? 'Andes12345!';
+  // Host env vars never reach the simulator: credentials are compiled in
+  // via --dart-define and fall back to the public test account.
+  const email =
+      String.fromEnvironment('E2E_EMAIL', defaultValue: 'cliente@andespadelclub.com');
+  const password =
+      String.fromEnvironment('E2E_PASSWORD', defaultValue: 'Andes12345!');
 
   Future<void> snap(WidgetTester tester, String name) async {
     await tester.pump(const Duration(seconds: 2));

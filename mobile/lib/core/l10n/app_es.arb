@@ -420,5 +420,6 @@
   "feedLoadError": "No se pudieron cargar los eventos y noticias.",
   "levelMismatchTitle": "No puedes inscribirte en este torneo/liga/queda",
   "leaveEvent": "Ya no me apunto",
-  "openLink": "Abrir enlace"
+  "openLink": "Abrir enlace",
+  "skillLevelRequired": "Selecciona un nivel"
 }

@@ -1041,4 +1041,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openLink => 'Open link';
+
+  @override
+  String get skillLevelRequired => 'Choose a level';
 }

@@ -80,9 +80,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             Map<String, dynamic>.from(item as Map),
         ];
         _skillLevelsError = null;
-        if (_skillLevelId == null && _skillLevels.isNotEmpty) {
-          _skillLevelId = _skillLevels.first['id'] as int?;
-        }
+        // A6: NO auto-select of the level — the user must choose explicitly.
       });
     } catch (e) {
       if (!mounted) return;
@@ -187,7 +185,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _toast(l10n.ageNotAllowed(config.minAge));
       return;
     }
-    // A6: with a published catalog, choosing a CATEGORÍA is mandatory.
+    // A6: with a published catalog, choosing NIVEL y CATEGORÍA is mandatory —
+    // the signup flow asks for both, never silently skips either.
+    if (_skillLevels.isNotEmpty && _skillLevelId == null) {
+      _toast(l10n.skillLevelRequired);
+      return;
+    }
     if (_categories.isNotEmpty && _categoryId == null) {
       _toast(l10n.tournamentCategoryRequired);
       return;

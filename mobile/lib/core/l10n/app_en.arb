@@ -420,5 +420,6 @@
   "feedLoadError": "Events and news could not be loaded.",
   "levelMismatchTitle": "You cannot sign up for this tournament/league/match",
   "leaveEvent": "Count me out",
-  "openLink": "Open link"
+  "openLink": "Open link",
+  "skillLevelRequired": "Choose a level"
 }

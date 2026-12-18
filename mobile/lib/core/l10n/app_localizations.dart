@@ -2077,6 +2077,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Abrir enlace'**
   String get openLink;
+
+  /// No description provided for @skillLevelRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona un nivel'**
+  String get skillLevelRequired;
 }
 
 class _AppLocalizationsDelegate
