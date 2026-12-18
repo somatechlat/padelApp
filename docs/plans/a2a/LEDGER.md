@@ -59,3 +59,9 @@ Log every commit that touches a claimed path. Never delete or edit entries.
 - feat(mobile): B13 level/category under jugadores, B14 "YA NO ME APUNTO", A4 exact notice
 - fix(mobile): C13 booking breakdown wraps (no cut), proactive JWT refresh (latency), 2s toast (deleted notification)
 - test: backend suite green, flutter 70/70, journey + fixes captures on iOS simulator
+
+## 2026-12-18 — publish + register contract (agent-fixes)
+- feat(mobile): registro exige NIVEL y CATEGORIA (A6 ambos obligatorios, sin auto-seleccion); perfil A2 validado en simulador con cuenta registrada por la UI real
+- feat(admin): galeria "Fotos del Club" con 6 fotos reales publicadas via seed (PromoBanner)
+- test: harness de captura con dart-define (env del host no llega al simulador), cierre robusto de date picker y botones
+- deploy: backend prod 015d86d + e9233e9; APK release 59MB publicado en landing (padelapp.apk); iOS build 16 (1.2.0) subido a TestFlight/ASC
