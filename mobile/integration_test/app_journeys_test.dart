@@ -25,8 +25,16 @@ void main() {
   const password =
       String.fromEnvironment('E2E_PASSWORD', defaultValue: 'Andes12345!');
 
+  /// Frames, not pumpAndSettle: push init on the simulator leaves a live
+  /// animation and pumpAndSettle times out.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+  }
+
   Future<void> snap(WidgetTester tester, String name) async {
-    await tester.pumpAndSettle(const Duration(seconds: 2));
+    await settle(tester);
     await binding.takeScreenshot(name);
     // ignore: avoid_print
     print('SNAPSHOT $name');
@@ -62,7 +70,7 @@ void main() {
 
     app.main();
     await tester.pump(const Duration(seconds: 4));
-    await tester.pumpAndSettle(const Duration(seconds: 3));
+    await settle(tester);
 
     // A previous run may have left a session in secure storage, in which case
     // we land straight on the shell and there is no login form to fill. Only
@@ -82,10 +90,10 @@ void main() {
       final elevated = find.widgetWithText(ElevatedButton, 'Entrar');
       final target = filled.evaluate().isNotEmpty ? filled : elevated;
       await tester.ensureVisible(target);
-      await tester.pumpAndSettle(const Duration(seconds: 1));
+      await settle(tester);
       await tester.tap(target, warnIfMissed: false);
       await tester.pump(const Duration(seconds: 12));
-      await tester.pumpAndSettle(const Duration(seconds: 4));
+      await settle(tester);
       await snap(tester, '03-after-login');
     }
 
@@ -113,7 +121,7 @@ void main() {
         matching: find.byType(NavigationDestination),
       );
       await tester.tap(destinations.at(index));
-      await tester.pumpAndSettle(const Duration(seconds: 3));
+      await settle(tester);
       await snap(tester, name);
     }
 
@@ -122,7 +130,7 @@ void main() {
       matching: find.byType(NavigationDestination),
     );
     await tester.tap(destinations.at(4));
-    await tester.pumpAndSettle(const Duration(seconds: 2));
+    await settle(tester);
     await snap(tester, '09-profile');
   });
 }

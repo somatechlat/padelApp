@@ -35,10 +35,18 @@ void main() {
     print('SNAPSHOT $name');
   }
 
+  /// Frames, not pumpAndSettle: push init on the simulator leaves a live
+  /// animation and pumpAndSettle times out.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+  }
+
   testWidgets('fixes: breakdown, level/category, join, emojis', (tester) async {
     app.main();
     await tester.pump(const Duration(seconds: 4));
-    await tester.pumpAndSettle(const Duration(seconds: 3));
+    await settle(tester);
 
     final hasForm = find.byType(TextField).evaluate().isNotEmpty;
     if (hasForm) {
@@ -48,10 +56,35 @@ void main() {
       final target =
           filled.evaluate().isNotEmpty ? filled : find.widgetWithText(ElevatedButton, 'Entrar');
       await tester.ensureVisible(target);
-      await tester.pumpAndSettle(const Duration(seconds: 1));
+      await settle(tester);
       await tester.tap(target, warnIfMissed: false);
       await tester.pump(const Duration(seconds: 12));
-      await tester.pumpAndSettle(const Duration(seconds: 4));
+      await settle(tester);
+    }
+
+    // ── J4/J3: home scrolled to the big RESERVA AHORA + Fotos del Club ──
+    final scrollables = find.byType(Scrollable);
+    if (scrollables.evaluate().isNotEmpty) {
+      await tester.drag(scrollables.first, const Offset(0, -900));
+      await settle(tester);
+      await tester.drag(scrollables.first, const Offset(0, -900));
+      await settle(tester);
+      await snap(tester, 'f05-home-gallery');
+      // Tap the first gallery photo to open the full-screen viewer (J3).
+      final img = find.byType(Image);
+      if (img.evaluate().length > 1) {
+        await tester.tap(img.last, warnIfMissed: false);
+        await settle(tester);
+        await snap(tester, 'f06-photo-viewer');
+        final close = find.byIcon(Icons.close);
+        if (close.evaluate().isNotEmpty) {
+          await tester.tap(close.first, warnIfMissed: false);
+          await settle(tester);
+        }
+      }
+      // Back to the top for the wizard steps.
+      await tester.drag(scrollables.first, const Offset(0, 1800));
+      await settle(tester);
     }
 
     // ── C13: booking wizard — the breakdown must be readable ────────────
@@ -61,7 +94,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.tap(reserve.first, warnIfMissed: false);
       await tester.pump(const Duration(seconds: 3));
-      await tester.pumpAndSettle(const Duration(seconds: 2));
+      await settle(tester);
       await snap(tester, 'f10-wizard-step1');
 
       // Walk the wizard: pick the first court + first free start time so a
@@ -70,7 +103,7 @@ void main() {
         final court = find.textContaining(label);
         if (court.evaluate().isNotEmpty) {
           await tester.tap(court.first, warnIfMissed: false);
-          await tester.pumpAndSettle(const Duration(seconds: 1));
+          await settle(tester);
           break;
         }
       }
@@ -84,7 +117,7 @@ void main() {
           await tester.pump(const Duration(seconds: 1));
           await tester.tap(btn.first, warnIfMissed: false);
           await tester.pump(const Duration(seconds: 3));
-          await tester.pumpAndSettle(const Duration(seconds: 2));
+          await settle(tester);
           await snap(tester, 'f12-wizard-${label.toLowerCase()}');
         }
       }
@@ -95,7 +128,7 @@ void main() {
             : find.byType(BackButton);
         if (back.evaluate().isNotEmpty) {
           await tester.tap(back.first, warnIfMissed: false);
-          await tester.pumpAndSettle(const Duration(seconds: 1));
+          await settle(tester);
         }
       }
     }
@@ -106,7 +139,7 @@ void main() {
       matching: find.byType(NavigationDestination),
     );
     await tester.tap(eventsTab.at(2));
-    await tester.pumpAndSettle(const Duration(seconds: 3));
+    await settle(tester);
     await snap(tester, 'f20-events-cards');
 
     // First "Me apunto"/"Apuntarme" on screen: exercises A4 + B14.
@@ -117,14 +150,14 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         await tester.tap(join.first, warnIfMissed: false);
         await tester.pump(const Duration(seconds: 2));
-        await tester.pumpAndSettle(const Duration(seconds: 2));
+        await settle(tester);
         await snap(tester, 'f21-join-flow');
         // If a category dialog appeared, cancel it — the capture is about
         // what the screens look like, not about mutating prod state.
         final cancel = find.textContaining('Cancelar');
         if (cancel.evaluate().isNotEmpty) {
           await tester.tap(cancel.first, warnIfMissed: false);
-          await tester.pumpAndSettle(const Duration(seconds: 1));
+          await settle(tester);
         }
         break;
       }
@@ -136,20 +169,20 @@ void main() {
       matching: find.byType(NavigationDestination),
     );
     await tester.tap(profileTab.at(4));
-    await tester.pumpAndSettle(const Duration(seconds: 3));
+    await settle(tester);
     final request = find.textContaining('Solicitar cambio');
     if (request.evaluate().isNotEmpty) {
       await tester.ensureVisible(request.first);
       await tester.pump(const Duration(seconds: 1));
       await tester.tap(request.first, warnIfMissed: false);
-      await tester.pumpAndSettle(const Duration(seconds: 2));
+      await settle(tester);
       await snap(tester, 'f30-change-request');
 
       // The emoji button lives at the end of the reason field.
       final emojiBtn = find.byIcon(Icons.emoji_emotions_outlined);
       if (emojiBtn.evaluate().isNotEmpty) {
         await tester.tap(emojiBtn.first, warnIfMissed: false);
-        await tester.pumpAndSettle(const Duration(seconds: 2));
+        await settle(tester);
         await snap(tester, 'f31-emoji-palette');
       } else {
         // ignore: avoid_print
