@@ -37,3 +37,15 @@ Log every commit that touches a claimed path. Never delete or edit entries.
   common applied, backend/worker/beat rebuilt, nginx restarted.
   Verified: https://app.andespadelclub.com/api/club/ -> config.time_groups
   {morning_until: 12, afternoon_until: 18}.
+
+## 2026-12-17 — padelApp-dev
+- `eb63d13` chore: purge Stripe and sync every doc with the code. Payments = bank
+  transfer (receipt) + cash at venue, physical in Ecuador — no gateway anywhere. Removed
+  Stripe secrets from settings (base/prod/prod_local/_checks), compose mounts, Makefile
+  targets, security tests. Synced SRS (payments/C11-PCI/limits/webhooks), AGENTS.md §10b,
+  README, mobile/README, DEPLOY/DEPLOYMENTS/SECURITY/TESTING_GUIDE/DEPLOYMENT_PLAN to the
+  real store state (iOS 1.1.0 build 15 READY_FOR_SALE; Android 1.1.0+15 landing APK, no
+  Play). push channel description now from l10n; Android keystore path relative. Verified:
+  settings parse, all compose YAML valid, zero STRIPE_ refs in runtime code, 7/7 pure
+  secret-validation checks, flutter analyze clean + 70/70. Full make test-dev deferred:
+  Docker Desktop was manually paused (env), re-run on request.
