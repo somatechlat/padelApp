@@ -59,7 +59,16 @@ class _EventsScreenState extends State<EventsScreen> {
     _failedLoads = 0;
     final results = await Future.wait([
       _safeList(() => api.get('/events/', query: {'category': 'quedada'})),
-      _safeList(() => api.get('/tournaments/')),
+      _safeList(() async {
+        // Tournaments carry a server price (or 0 for free). A row without a
+        // parseable price is a contract violation — never rendered as
+        // "Gratis" (rule: no invented values).
+        final rows = _asList(await api.get('/tournaments/'));
+        for (final row in rows) {
+          parseMoneyOrThrow((row as Map)['price']);
+        }
+        return rows;
+      }),
       _safeList(() => api.get('/events/', query: {'category': 'liga'})),
       _safeList(() => api.get('/events/', query: {'category': 'academia'})),
       _safeList(() => api.get('/news/')),
@@ -108,7 +117,7 @@ class _EventsScreenState extends State<EventsScreen> {
         'partner_name': result.partnerName,
         if (result.categoryId != null) 'category_id': result.categoryId,
       });
-      final isFree = double.tryParse('${tournament['price']}') == 0;
+      final isFree = parseMoneyOrThrow(tournament['price']) == 0;
       if (isFree) {
         await api.post('/tournaments/$id/confirm/');
         _showMessage(l10n.registerSuccess);
@@ -485,8 +494,8 @@ class _EventsScreenState extends State<EventsScreen> {
         final open = status == 'open';
         final confirmed = (t['confirmed_count'] as num?)?.toInt() ?? 0;
         final capacity = (t['capacity'] as num?)?.toInt() ?? 0;
-        final price = (t['price'] as String?) ?? '0';
-        final isFree = double.tryParse(price) == 0;
+        final price = t['price'];
+        final isFree = parseMoneyOrThrow(price) == 0;
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: Card(

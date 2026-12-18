@@ -103,12 +103,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _pickBirthDate() async {
+    final config = context.read<ClubConfigStore>().config!;
     final now = DateTime.now();
+    // I7: the age policy is the admin's `auth.min_age` — the picker only
+    // offers birth dates that satisfy it. Nothing is invented here; the
+    // earlier bound is a UI calendar bound (human lifespan), not a policy.
+    final youngest = DateTime(now.year - config.minAge, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime(now.year - 18, now.month, now.day),
-      firstDate: DateTime(now.year - 90),
-      lastDate: DateTime(now.year - 10, now.month, now.day),
+      initialDate: youngest,
+      firstDate: DateTime(now.year - 120),
+      lastDate: youngest,
     );
     if (picked != null) {
       setState(() => _birthDate = picked);

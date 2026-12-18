@@ -48,7 +48,11 @@ class BannerItem {
 
   static List<BannerItem> listFrom(dynamic data) {
     final raw = data is Map ? data['results'] : data;
-    if (raw is! List) return const [];
+    if (raw is! List) {
+      // Same contract as FeedItem: a banner answer that is not a list is a
+      // violation, not "no banners" (rule: fail loud, never fall back).
+      throw const FormatException('banners payload is not a list');
+    }
     final items = <BannerItem>[];
     for (final entry in raw) {
       if (entry is Map<String, dynamic>) {

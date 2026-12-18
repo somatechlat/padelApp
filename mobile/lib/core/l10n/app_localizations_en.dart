@@ -500,9 +500,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get payTransfer => 'Pay by bank transfer';
 
   @override
-  String get payCard => 'Pay by card';
-
-  @override
   String get paymentMethod => 'Payment method';
 
   @override
@@ -640,22 +637,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paymentMethodSubtitle => 'Choose how you want to pay';
 
   @override
-  String get payWithCard => 'Pay with card';
-
-  @override
   String get payWithTransfer => 'Bank transfer';
 
   @override
   String get payWithCash => 'Pay at the venue';
 
   @override
-  String get cardDescription => 'Debit or credit via Stripe';
-
-  @override
   String get transferDescription => 'Make a transfer and upload your receipt';
 
   @override
   String get cashDescription => 'Pay at the venue when you arrive';
+
+  @override
+  String get pushChannelDescription =>
+      'Booking, payment and event notifications';
 
   @override
   String get transferInstructions => 'Transfer details';
@@ -711,13 +706,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rejectionReason => 'Rejection reason';
 
   @override
-  String get maxFileSize => 'Max size: 5 MB';
-
-  @override
   String get allowedFormats => 'Formats: JPEG, PNG';
-
-  @override
-  String get imageTooLarge => 'Image exceeds 5 MB';
 
   @override
   String get invalidFormat => 'Format not allowed. Use JPEG or PNG';
@@ -920,15 +909,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get priceBreakdown => 'Price breakdown';
 
   @override
-  String get breakdownRate => 'Rate';
-
-  @override
-  String get breakdownHours => 'Hours';
-
-  @override
-  String get breakdownBand => 'Time band';
-
-  @override
   String get rememberMe => 'Remember me';
 
   @override
@@ -1019,12 +999,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String imageTooLargeMax(num size) {
+  String imageTooLargeMax(String size) {
     return 'The image exceeds the $size MB limit';
   }
 
   @override
-  String maxFileSizeMb(num size) {
+  String maxFileSizeMb(String size) {
     return 'Maximum size: $size MB';
   }
 

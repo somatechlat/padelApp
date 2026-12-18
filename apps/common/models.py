@@ -41,6 +41,18 @@ class SiteConfig(models.Model):
     # Presentation (I10).
     currency_symbol = models.CharField(max_length=4, default="$")
 
+    # App contract ``config.time_groups``: hour boundaries (0-23) the app uses
+    # to group the booking grid into manana/tarde/noche. Exposed through
+    # ``GET /api/club/``; the app refuses to start without them (fail loud).
+    morning_until_hour = models.PositiveSmallIntegerField(
+        default=12,
+        help_text="Hora (0-23) hasta la que la app agrupa como 'manana'",
+    )
+    afternoon_until_hour = models.PositiveSmallIntegerField(
+        default=18,
+        help_text="Hora (0-23) hasta la que la app agrupa como 'tarde'",
+    )
+
     # F9: which staff roles get the sales-alert email on every confirmed
     # reservation/payment. superadmin + dueno on by default (decided 2026-12-15).
     notify_sales_superadmin = models.BooleanField(default=True)

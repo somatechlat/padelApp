@@ -228,7 +228,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           'partner_name': result.partnerName,
           if (result.categoryId != null) 'category_id': result.categoryId,
         });
-        final isFree = double.tryParse('${data['price']}') == 0;
+        final isFree = parseMoneyOrThrow(data['price']) == 0;
         if (isFree) {
           await api.post('/tournaments/${widget.detailId}/confirm/');
         }

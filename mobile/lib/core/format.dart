@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import 'package:padel_app/core/friendly_error.dart';
 import 'package:padel_app/core/l10n/app_localizations.dart';
 
 /// "18:00:00" -> "18:00"
@@ -28,7 +29,32 @@ String dateTimeShort(AppLocalizations l10n, String? iso) {
 ///
 /// The symbol comes from `ClubConfig` (admin → API); it is passed in so this
 /// helper stays pure. Use `ClubConfig.money` when the config is at hand.
-String formatMoney(Object? amount, String symbol) => '$symbol$amount';
+/// Money always renders with two decimals ("$32.00", never "$32" or "$32.0").
+String formatMoney(Object? amount, String symbol) {
+  final text = '$amount';
+  final value = num.tryParse(text);
+  if (value == null) return '$symbol$text';
+  return '$symbol${value.toStringAsFixed(2)}';
+}
+
+/// Strict money parse for API values. A missing or unparseable amount is a
+/// contract violation — never substituted with 0 (that would invent prices).
+double parseMoneyOrThrow(Object? raw) {
+  final value = double.tryParse('${raw ?? ''}'.trim());
+  if (value == null || value < 0) {
+    throw const ContractViolation('money value missing or malformed');
+  }
+  return value;
+}
+
+/// A byte limit as a friendly MB label: 5242880 -> "5", 512000 -> "0.5".
+/// Used for the admin-driven upload limit text — never a hardcoded size.
+String mbLabel(int bytes) {
+  final mb = bytes / (1024 * 1024);
+  return mb == mb.roundToDouble()
+      ? mb.round().toString()
+      : mb.toStringAsFixed(1);
+}
 
 /// B4: `location` is frequently admin garbage ("Cancha 2"). Returns the value
 /// only when it carries real information, and `null` to hide the field.

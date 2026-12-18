@@ -44,6 +44,18 @@ def club_config():
         raise ClubConfigError(
             f"Rango de jugadores invalido en SiteConfig: min={players_min} max={players_max}."
         )
+    morning = int(cfg.morning_until_hour)
+    afternoon = int(cfg.afternoon_until_hour)
+    if not (0 <= morning <= 23) or not (0 <= afternoon <= 23):
+        raise ClubConfigError(
+            "time_groups fuera de rango en SiteConfig: "
+            f"morning_until={morning} afternoon_until={afternoon} (esperado 0-23)."
+        )
+    if afternoon <= morning:
+        raise ClubConfigError(
+            "time_groups invalido en SiteConfig: afternoon_until "
+            f"({afternoon}) debe seguir a morning_until ({morning})."
+        )
     return {
         "booking_durations": list(booking_config.booking_durations()),
         "slot_minutes": booking_config.slot_minutes(),
@@ -60,6 +72,10 @@ def club_config():
         "pricing": {"currency_symbol": str(cfg.currency_symbol)},
         "consent_version": str(cfg.consent_version),
         "languages": _languages(),
+        "time_groups": {
+            "morning_until": morning,
+            "afternoon_until": afternoon,
+        },
     }
 
 

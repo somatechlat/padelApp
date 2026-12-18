@@ -204,6 +204,42 @@ class SettingsAdminView(FinanceRequiredMixin, TemplateView):
         messages.success(request, "Avisos de ventas por correo actualizados.")
         log_event(request.user, "admin.notify_roles_update", "SiteConfig", config.id)
 
+    # --- App contract config.time_groups ---------------------------------
+
+    def _action_update_app_config(self, request):
+        """Edit the hour boundaries the app uses to group the booking grid.
+
+        Invalid input is rejected with an explicit message — the app refuses
+        to start without sane values, so silent acceptance would break it.
+        """
+        config = SiteConfig.load()
+        try:
+            morning = int(request.POST.get("morning_until_hour", ""))
+            afternoon = int(request.POST.get("afternoon_until_hour", ""))
+        except (TypeError, ValueError):
+            messages.error(request, "Los horarios deben ser horas enteras (0-23).")
+            return
+        if not (0 <= morning <= 23) or not (0 <= afternoon <= 23):
+            messages.error(request, "Los horarios deben estar entre 0 y 23.")
+            return
+        if afternoon <= morning:
+            messages.error(
+                request,
+                "La tarde debe terminar despues de la manana (ej. manana 12, tarde 18).",
+            )
+            return
+        config.morning_until_hour = morning
+        config.afternoon_until_hour = afternoon
+        config.save(
+            update_fields=[
+                "morning_until_hour",
+                "afternoon_until_hour",
+                "updated_at",
+            ]
+        )
+        messages.success(request, "Agrupacion de horarios de la app actualizada.")
+        log_event(request.user, "admin.app_config_update", "SiteConfig", config.id)
+
     # --- F5/F6: editable email texts ------------------------------------
 
     @staticmethod

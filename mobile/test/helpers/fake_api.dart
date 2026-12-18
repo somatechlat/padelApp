@@ -537,19 +537,36 @@ class FakeApi extends ApiClient {
         return <String, Object?>{'detail': 'Contrasena actualizada'};
       case '/bookings/preview/':
         previewBodies.add(body);
-        // Contract: `price` + `per_person` + `breakdown`. Withholding the
-        // breakdown ([previewWithoutBreakdown]) is a violation the app must
-        // surface — it may never render that price.
+        // Contract (apps/pricing/services.py `TariffService.quote`): `price` +
+        // `per_person` + `breakdown` — a LIST of per-30-min segments
+        // `{segment_start, segment_end, rate, band_name}` where `rate` is the
+        // per-person hourly rate. This mirrors the real backend exactly.
+        // Withholding the breakdown ([previewWithoutBreakdown]) is a
+        // violation the app must surface — it may never render that price.
         return <String, Object?>{
           'price': '48.00',
           'per_person': '12.00',
           if (!previewWithoutBreakdown)
-            'breakdown': <String, Object?>{
-              'bands': 'Tarde',
-              'rate': '8.00',
-              'hours': 1.5,
-              'total': '48.00',
-            },
+            'breakdown': <Object?>[
+              <String, Object?>{
+                'segment_start': '06:00',
+                'segment_end': '06:30',
+                'rate': '8.00',
+                'band_name': 'Tarde',
+              },
+              <String, Object?>{
+                'segment_start': '06:30',
+                'segment_end': '07:00',
+                'rate': '8.00',
+                'band_name': 'Tarde',
+              },
+              <String, Object?>{
+                'segment_start': '07:00',
+                'segment_end': '07:30',
+                'rate': '8.00',
+                'band_name': 'Tarde',
+              },
+            ],
         };
       case '/bookings/':
         bookingCreateBodies.add(body);

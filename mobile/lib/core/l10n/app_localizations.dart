@@ -1064,12 +1064,6 @@ abstract class AppLocalizations {
   /// **'Pagar por transferencia'**
   String get payTransfer;
 
-  /// No description provided for @payCard.
-  ///
-  /// In es, this message translates to:
-  /// **'Pagar con tarjeta'**
-  String get payCard;
-
   /// No description provided for @paymentMethod.
   ///
   /// In es, this message translates to:
@@ -1328,12 +1322,6 @@ abstract class AppLocalizations {
   /// **'Elige cómo deseas pagar'**
   String get paymentMethodSubtitle;
 
-  /// No description provided for @payWithCard.
-  ///
-  /// In es, this message translates to:
-  /// **'Pagar con tarjeta'**
-  String get payWithCard;
-
   /// No description provided for @payWithTransfer.
   ///
   /// In es, this message translates to:
@@ -1346,12 +1334,6 @@ abstract class AppLocalizations {
   /// **'Pago en el establecimiento'**
   String get payWithCash;
 
-  /// No description provided for @cardDescription.
-  ///
-  /// In es, this message translates to:
-  /// **'Débito o crédito vía Stripe'**
-  String get cardDescription;
-
   /// No description provided for @transferDescription.
   ///
   /// In es, this message translates to:
@@ -1363,6 +1345,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Paga en el establecimiento al llegar'**
   String get cashDescription;
+
+  /// No description provided for @pushChannelDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Notificaciones de reservas, pagos y eventos'**
+  String get pushChannelDescription;
 
   /// No description provided for @transferInstructions.
   ///
@@ -1466,23 +1454,11 @@ abstract class AppLocalizations {
   /// **'Motivo del rechazo'**
   String get rejectionReason;
 
-  /// No description provided for @maxFileSize.
-  ///
-  /// In es, this message translates to:
-  /// **'Tamaño máximo: 5 MB'**
-  String get maxFileSize;
-
   /// No description provided for @allowedFormats.
   ///
   /// In es, this message translates to:
   /// **'Formatos: JPEG, PNG'**
   String get allowedFormats;
-
-  /// No description provided for @imageTooLarge.
-  ///
-  /// In es, this message translates to:
-  /// **'La imagen excede 5 MB'**
-  String get imageTooLarge;
 
   /// No description provided for @invalidFormat.
   ///
@@ -1868,24 +1844,6 @@ abstract class AppLocalizations {
   /// **'Desglose del precio'**
   String get priceBreakdown;
 
-  /// No description provided for @breakdownRate.
-  ///
-  /// In es, this message translates to:
-  /// **'Tarifa'**
-  String get breakdownRate;
-
-  /// No description provided for @breakdownHours.
-  ///
-  /// In es, this message translates to:
-  /// **'Horas'**
-  String get breakdownHours;
-
-  /// No description provided for @breakdownBand.
-  ///
-  /// In es, this message translates to:
-  /// **'Franja horaria'**
-  String get breakdownBand;
-
   /// No description provided for @rememberMe.
   ///
   /// In es, this message translates to:
@@ -2058,13 +2016,13 @@ abstract class AppLocalizations {
   ///
   /// In es, this message translates to:
   /// **'La imagen excede el máximo de {size} MB'**
-  String imageTooLargeMax(num size);
+  String imageTooLargeMax(String size);
 
   /// No description provided for @maxFileSizeMb.
   ///
   /// In es, this message translates to:
   /// **'Tamaño máximo: {size} MB'**
-  String maxFileSizeMb(num size);
+  String maxFileSizeMb(String size);
 
   /// No description provided for @ageNotAllowed.
   ///

@@ -168,7 +168,6 @@
   "perHour": "per hour",
   "perPerson": "per person",
   "payTransfer": "Pay by bank transfer",
-  "payCard": "Pay by card",
   "paymentMethod": "Payment method",
   "paymentSuccess": "Booking confirmed!",
   "paymentPending": "Your payment has not been completed yet.",
@@ -240,12 +239,11 @@
   "today": "Today",
   "thisWeek": "This week",
   "paymentMethodSubtitle": "Choose how you want to pay",
-  "payWithCard": "Pay with card",
   "payWithTransfer": "Bank transfer",
   "payWithCash": "Pay at the venue",
-  "cardDescription": "Debit or credit via Stripe",
   "transferDescription": "Make a transfer and upload your receipt",
   "cashDescription": "Pay at the venue when you arrive",
+  "pushChannelDescription": "Booking, payment and event notifications",
   "transferInstructions": "Transfer details",
   "bankName": "Bank",
   "accountNumber": "Account number",
@@ -270,9 +268,7 @@
   "confirmTransfer": "Confirm transfer",
   "rejectTransfer": "Reject transfer",
   "rejectionReason": "Rejection reason",
-  "maxFileSize": "Max size: 5 MB",
   "allowedFormats": "Formats: JPEG, PNG",
-  "imageTooLarge": "Image exceeds 5 MB",
   "invalidFormat": "Format not allowed. Use JPEG or PNG",
   "proofUploadSuccess": "Receipt uploaded successfully",
   "proofUploadError": "Error uploading receipt",
@@ -358,9 +354,6 @@
   "soldOut": "Sold out",
   "pricePerPerson": "Price per person",
   "priceBreakdown": "Price breakdown",
-  "breakdownRate": "Rate",
-  "breakdownHours": "Hours",
-  "breakdownBand": "Time band",
   "rememberMe": "Remember me",
   "levelLabel": "Level",
   "categoryLabel": "Category",
@@ -400,7 +393,7 @@
   "@imageTooLargeMax": {
     "placeholders": {
       "size": {
-        "type": "num"
+        "type": "String"
       }
     }
   },
@@ -408,7 +401,7 @@
   "@maxFileSizeMb": {
     "placeholders": {
       "size": {
-        "type": "num"
+        "type": "String"
       }
     }
   },

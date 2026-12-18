@@ -501,9 +501,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get payTransfer => 'Pagar por transferencia';
 
   @override
-  String get payCard => 'Pagar con tarjeta';
-
-  @override
   String get paymentMethod => 'Método de pago';
 
   @override
@@ -641,16 +638,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get paymentMethodSubtitle => 'Elige cómo deseas pagar';
 
   @override
-  String get payWithCard => 'Pagar con tarjeta';
-
-  @override
   String get payWithTransfer => 'Transferencia bancaria';
 
   @override
   String get payWithCash => 'Pago en el establecimiento';
-
-  @override
-  String get cardDescription => 'Débito o crédito vía Stripe';
 
   @override
   String get transferDescription =>
@@ -658,6 +649,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cashDescription => 'Paga en el establecimiento al llegar';
+
+  @override
+  String get pushChannelDescription =>
+      'Notificaciones de reservas, pagos y eventos';
 
   @override
   String get transferInstructions => 'Datos para transferencia';
@@ -713,13 +708,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rejectionReason => 'Motivo del rechazo';
 
   @override
-  String get maxFileSize => 'Tamaño máximo: 5 MB';
-
-  @override
   String get allowedFormats => 'Formatos: JPEG, PNG';
-
-  @override
-  String get imageTooLarge => 'La imagen excede 5 MB';
 
   @override
   String get invalidFormat => 'Formato no permitido. Use JPEG o PNG';
@@ -922,15 +911,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get priceBreakdown => 'Desglose del precio';
 
   @override
-  String get breakdownRate => 'Tarifa';
-
-  @override
-  String get breakdownHours => 'Horas';
-
-  @override
-  String get breakdownBand => 'Franja horaria';
-
-  @override
   String get rememberMe => 'Recordarme';
 
   @override
@@ -1021,12 +1001,12 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String imageTooLargeMax(num size) {
+  String imageTooLargeMax(String size) {
     return 'La imagen excede el máximo de $size MB';
   }
 
   @override
-  String maxFileSizeMb(num size) {
+  String maxFileSizeMb(String size) {
     return 'Tamaño máximo: $size MB';
   }
 

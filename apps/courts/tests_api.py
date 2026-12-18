@@ -92,6 +92,69 @@ class TestClubAPI:
         assert "home_section_title" in resp.data
         assert "home_greeting_tagline" in resp.data
 
+    def test_config_block_honors_the_app_contract(self, api_client, venue):
+        """The exact shape `ClubConfig.fromJson` requires — every key, every type.
+
+        2026-12-17: the app failed loud with "Error de configuracion del club"
+        because `config.time_groups` was missing from this payload. This test
+        mirrors the app parser key by key so the contract cannot drift again
+        without a red test. No key may be dropped: the app substitutes nothing.
+        """
+        resp = api_client.get("/api/club/")
+        assert resp.status_code == status.HTTP_200_OK
+        config = resp.data["config"]
+
+        assert isinstance(config["booking_durations"], list) and config["booking_durations"]
+        assert all(isinstance(v, int) and v > 0 for v in config["booking_durations"])
+
+        assert isinstance(config["slot_minutes"], int) and config["slot_minutes"] > 0
+
+        players = config["players"]
+        assert players["min"] >= 1 and players["max"] >= players["min"]
+
+        images = config["images"]
+        assert images["max_bytes"] > 0 and images["max_px"] > 0 and images["quality"] > 0
+
+        auth = config["auth"]
+        assert auth["password_min_length"] >= 1 and auth["min_age"] >= 1
+
+        assert isinstance(config["pricing"]["currency_symbol"], str)
+        assert config["pricing"]["currency_symbol"].strip()
+        assert isinstance(config["consent_version"], str) and config["consent_version"].strip()
+        assert isinstance(config["languages"], list) and config["languages"]
+        assert all(isinstance(code, str) and code for code in config["languages"])
+
+        groups = config["time_groups"]
+        assert isinstance(groups["morning_until"], int)
+        assert isinstance(groups["afternoon_until"], int)
+        assert 0 <= groups["morning_until"] <= 23
+        assert 0 <= groups["afternoon_until"] <= 23
+        assert groups["afternoon_until"] > groups["morning_until"]
+
+    def test_config_time_groups_follow_the_admin_row(self, api_client, venue):
+        """`time_groups` is admin-driven (SiteConfig), never a code constant."""
+        from apps.common.models import SiteConfig
+
+        cfg = SiteConfig.load()
+        cfg.morning_until_hour = 10
+        cfg.afternoon_until_hour = 17
+        cfg.save(update_fields=["morning_until_hour", "afternoon_until_hour", "updated_at"])
+
+        config = api_client.get("/api/club/").data["config"]
+        assert config["time_groups"] == {"morning_until": 10, "afternoon_until": 17}
+
+    def test_invalid_time_groups_refuse_the_quote_block(self, api_client, venue):
+        """NO SILENT FALLBACKS: an invalid admin row is a loud 500, not a guess."""
+        from apps.common.models import SiteConfig
+
+        cfg = SiteConfig.load()
+        cfg.afternoon_until_hour = cfg.morning_until_hour  # afternoon must follow morning
+        cfg.save(update_fields=["afternoon_until_hour", "updated_at"])
+
+        api_client.raise_request_exception = False
+        resp = api_client.get("/api/club/")
+        assert resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
+
     def test_club_titles_resolved_by_lang_query(self, api_client, venue):
         resp = api_client.get("/api/club/", {"lang": "en"})
         assert resp.status_code == status.HTTP_200_OK

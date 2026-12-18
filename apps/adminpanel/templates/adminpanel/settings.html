@@ -326,6 +326,39 @@ function openEditPolicy(id, hours, penalty, noshow, hold, maxHolds) {
   </form>
 </div>
 
+<!-- AGRUPACION DE HORARIOS EN LA APP (config.time_groups) -->
+<div class="section-header" style="margin-top: 40px;">
+  <div class="section-title">Agrupacion de Horarios en la App</div>
+</div>
+
+<div class="table-container" style="margin-bottom: 40px; padding: 28px;">
+  <form method="post" style="display: flex; flex-direction: column; gap: 16px;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="update_app_config">
+    <div style="font-size: 13px; color: var(--text-muted); line-height: 1.6;">
+      La app agrupa la rejilla de horarios en Manana / Tarde / Noche usando estas horas limite
+      (0-23). Manana termina a la primera hora y Tarde a la segunda; a partir de ahi es Noche.
+      La app no tiene valores propios: si estos horarios no estan configurados, la app muestra
+      "Error de configuracion del club".
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 24px;">
+      <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600;">
+        Manana hasta las
+        <input type="number" name="morning_until_hour" min="0" max="23" required
+               value="{{ site_config.morning_until_hour }}" style="width: 90px;">
+      </label>
+      <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600;">
+        Tarde hasta las
+        <input type="number" name="afternoon_until_hour" min="0" max="23" required
+               value="{{ site_config.afternoon_until_hour }}" style="width: 90px;">
+      </label>
+    </div>
+    <div style="display: flex; justify-content: flex-end;">
+      <button type="submit" class="btn">Guardar Horarios</button>
+    </div>
+  </form>
+</div>
+
 <!-- TEXTOS DE LOS CORREOS (F5/F6) -->
 <div class="section-header" style="margin-top: 40px;">
   <div class="section-title">Textos de los Correos</div>

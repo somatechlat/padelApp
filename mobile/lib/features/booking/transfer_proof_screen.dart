@@ -94,7 +94,7 @@ class _TransferProofScreenState extends State<TransferProofScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(l10n.imageTooLargeMax(cfg.imageMaxBytes ~/ (1024 * 1024))),
+              content: Text(l10n.imageTooLargeMax(mbLabel(cfg.imageMaxBytes))),
             ),
           );
         }
@@ -372,12 +372,16 @@ class _ProofPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The upload limit is admin config (`images.max_bytes`), never a literal.
+    final cfg = context.watch<ClubConfigStore>().config;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(l10n.uploadProof, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: AppSpacing.xs),
-        Text(l10n.maxFileSize, style: Theme.of(context).textTheme.bodySmall),
+        if (cfg != null)
+          Text(l10n.maxFileSizeMb(mbLabel(cfg.imageMaxBytes)),
+              style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: AppSpacing.md),
         if (image != null) ...[
           ClipRRect(

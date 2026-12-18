@@ -40,7 +40,10 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
   DateTime _date = DateTime.now();
   DateTime _visibleMonth = DateTime.now();
   Duration? _start;
-  int _duration = 90;
+
+  /// Booking length in minutes — always a member of the admin's
+  /// `booking_durations`; fixed up in `initState` before the first request.
+  int _duration = 0;
 
   /// Players the booking is priced for (per-person rate × players × hours).
   int _players = 1;
@@ -56,8 +59,9 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
   bool _policyAccepted = false;
   String? _policyError;
 
-  /// I10: `preview.breakdown` — rendered as price detail when the API sends it.
-  Map<String, dynamic>? _breakdown;
+  /// I10: `preview.breakdown` — the server's per-segment price detail: a
+  /// list of `{segment_start, segment_end, rate, band_name}` rows.
+  List<Map<String, dynamic>>? _breakdown;
 
   // The booking is committed before payment UI, so a user who backs out of
   // PaymentMethodScreen and taps Confirm again must resume THIS booking —
@@ -79,12 +83,28 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
   /// The same list as a count: the denominator of the slot availability meter.
   int get _bookableCourts => _bookableCourtsList.length;
 
+  /// The initial duration comes from the admin's booking_durations — a
+  /// hardcoded default could name a duration the club does not sell. The
+  /// config may still be loading in `initState`, so the first request is
+  /// deferred to `didChangeDependencies` and never carries a made-up value.
+  bool _startsLoaded = false;
+
   @override
   void initState() {
     super.initState();
     _date = DateTime.now();
     _visibleMonth = DateTime(DateTime.now().year, DateTime.now().month);
     _loadAllCourts();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_startsLoaded) return;
+    final cfg = context.read<ClubConfigStore>().config;
+    if (cfg == null || cfg.bookingDurations.isEmpty) return;
+    _startsLoaded = true;
+    _duration = cfg.bookingDurations.first;
     _loadAvailableStarts();
   }
 
@@ -139,15 +159,36 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
     }
   }
 
+  /// The server's per-segment breakdown: a non-empty list of rows carrying
+  /// `segment_start`, `segment_end`, `rate` and `band_name`. Anything else is
+  /// a contract violation — the app never invents a price detail.
+  static List<Map<String, dynamic>> _parseBreakdown(Object? raw) {
+    if (raw is! List || raw.isEmpty) {
+      throw const ContractViolation('breakdown is not a non-empty segment list');
+    }
+    final rows = <Map<String, dynamic>>[];
+    for (final entry in raw) {
+      if (entry is! Map ||
+          entry['segment_start'] is! String ||
+          entry['segment_end'] is! String ||
+          entry['rate'] == null ||
+          entry['band_name'] is! String) {
+        throw const ContractViolation('breakdown segment malformed');
+      }
+      rows.add(Map<String, dynamic>.from(entry));
+    }
+    return rows;
+  }
+
   /// The server's quote for one court. The contract requires BOTH `price`
   /// and its `breakdown` — a price without a breakdown is a violation and is
   /// never rendered (rule: no client-side or unbroken-down prices).
   static String _quoteFrom(Object? preview) {
     final price = preview is Map ? preview['price'] : null;
-    final breakdown = preview is Map ? preview['breakdown'] : null;
-    if (price == null || breakdown is! Map || breakdown.isEmpty) {
-      throw const ContractViolation('preview without price/breakdown');
+    if (price == null) {
+      throw const ContractViolation('preview without price');
     }
+    _parseBreakdown(preview is Map ? preview['breakdown'] : null);
     return '$price';
   }
 
@@ -266,7 +307,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
       // response without the breakdown is a violation — no price is rendered
       // (rule: never a price computed client-side or without the breakdown).
       final price = _quoteFrom(data);
-      final breakdown = Map<String, dynamic>.from(data['breakdown'] as Map);
+      final breakdown = _parseBreakdown(data['breakdown']);
       final perPerson = data['per_person'];
       setState(() {
         _price = price;
@@ -402,13 +443,23 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
     setState(() => _visibleMonth = month);
   }
 
+  /// Any selection change invalidates the quote AND the created booking.
+  /// Resuming `_bookingId` after changing date/time/court/players would book
+  /// one slot while charging another — every change forces a fresh
+  /// `POST /bookings/` (and a fresh quote) for the new selection.
+  void _invalidateQuote() {
+    _bookingId = null;
+    _price = null;
+    _perPerson = null;
+    _breakdown = null;
+  }
+
   void _onDateSelected(DateTime d) {
     setState(() {
       _date = d;
       _start = null;
       _court = null;
-      _price = null;
-      _perPerson = null;
+      _invalidateQuote();
     });
     _loadAvailableStarts();
   }
@@ -418,8 +469,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
       _duration = d;
       _start = null;
       _court = null;
-      _price = null;
-      _perPerson = null;
+      _invalidateQuote();
     });
     _loadAvailableStarts();
   }
@@ -429,8 +479,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
     // it was taken with, so the stale total must never survive the change.
     setState(() {
       _players = p;
-      _price = null;
-      _perPerson = null;
+      _invalidateQuote();
     });
     // Re-quote straight away when a court is already on the table; otherwise
     // the next step's quote calls pick the new count up on their own.
@@ -441,8 +490,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
     setState(() {
       _start = d;
       _court = null;
-      _price = null;
-      _perPerson = null;
+      _invalidateQuote();
       _error = null;
     });
   }
@@ -450,6 +498,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
   void _onCourtSelected(Map<String, dynamic> c) {
     setState(() {
       _court = c;
+      _invalidateQuote();
       _error = null;
     });
   }
@@ -624,9 +673,21 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        for (final entry in breakdown.entries)
-                          _row(_breakdownLabel(l10n, entry.key),
-                              '${entry.value}'),
+                        // One row per 30-min segment: `06:00–06:30` on the
+                        // left, its band and per-person hourly rate on the
+                        // right — straight from the server's rows.
+                        for (final seg in breakdown)
+                          if ('${seg['segment_start']}'.isNotEmpty)
+                            _row(
+                              '${seg['segment_start']}–${seg['segment_end']}',
+                              '${seg['band_name']} · '
+                              '${formatMoney(seg['rate'], cfg.currencySymbol)}',
+                            )
+                          else
+                            _row(
+                              '${seg['band_name']}',
+                              formatMoney(seg['rate'], cfg.currencySymbol),
+                            ),
                       ],
                     ),
                   ),
@@ -693,26 +754,6 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
         ),
       ],
     );
-  }
-
-  /// I10: friendly label for the `breakdown` keys the API defines (bands,
-  /// rate, players, hours, total); unknown keys render as-is.
-  String _breakdownLabel(AppLocalizations l10n, String key) {
-    switch (key) {
-      case 'bands':
-      case 'band':
-        return l10n.breakdownBand;
-      case 'rate':
-        return l10n.breakdownRate;
-      case 'hours':
-        return l10n.breakdownHours;
-      case 'players':
-        return l10n.players;
-      case 'total':
-        return l10n.total;
-      default:
-        return key;
-    }
   }
 
   Widget _row(String label, String value) {

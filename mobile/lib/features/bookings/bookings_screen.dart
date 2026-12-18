@@ -178,7 +178,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                   '${dateShort(l10n, b['date'] as String?)} · '
                   '${timeShort(b['start_time'] as String?)} · '
                   '${b['duration_minutes']} ${l10n.durationMin} · '
-                  '${b['players'] ?? 1} ${l10n.players}'
+                  '${b['players']} ${l10n.players}'
                   '${channel.isEmpty ? '' : ' · $channel'}',
                 ),
                 trailing: Column(

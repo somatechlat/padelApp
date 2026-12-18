@@ -191,11 +191,16 @@ class AuthState extends ChangeNotifier {
       // Contract: every session answer carries an access token.
       throw const ContractViolation('login response missing access token');
     }
+    if (refresh == null || refresh.isEmpty) {
+      // Contract: the refresh token is never substituted — an empty one would
+      // fail later in baffling ways instead of loud at login.
+      throw const ContractViolation('login response missing refresh token');
+    }
     if (_storage is SecureTokenStorage) {
-      await _storage.saveTokens(access: access, refresh: refresh ?? '');
+      await _storage.saveTokens(access: access, refresh: refresh);
     } else {
       await _storage.write(SecureTokenStorage.accessKey, access);
-      await _storage.write(SecureTokenStorage.refreshKey, refresh ?? '');
+      await _storage.write(SecureTokenStorage.refreshKey, refresh);
     }
     _user = data['user'] as Map<String, dynamic>?;
     _authenticated = true;
