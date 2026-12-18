@@ -7,7 +7,7 @@ Flutter client for the Andes Padel booking platform (courts, bookings, payments,
 | Item | Value | Source |
 |---|---|---|
 | Package name | `padel_app` | `pubspec.yaml` |
-| Version | `1.0.0+8` | `pubspec.yaml` (build number is bumped by `make ship-ios`) |
+| Version | `1.1.0+15` | `pubspec.yaml` (build number is bumped by `mobile/tool/release_ipa.sh`) |
 | Dart SDK constraint | `^3.6.1` | `pubspec.yaml` `environment.sdk` |
 | Host Flutter binary | `/usr/local/bin/flutter` | Makefile / `AGENTS.md` |
 | Docker tools image (optional) | `ghcr.io/cirruslabs/flutter:3.27.3` | `docker-compose.yml` profile `tools` |

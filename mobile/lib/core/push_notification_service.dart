@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -7,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../core/api_client.dart';
+import '../core/l10n/app_localizations.dart';
 import '../firebase_options.dart';
 
 // Firebase is configured from the real project (andespadel-21f1e) via
@@ -36,12 +38,20 @@ class PushNotificationService {
   /// Fired when a push arrives (foreground) so the UI can mark it as new.
   void Function()? onNotificationReceived;
 
-  static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
-    'andes_padel_channel',
-    'Andes Padel',
-    description: 'Notificaciones de reservas, pagos y eventos',
-    importance: Importance.high,
-  );
+  /// The Android channel shown in system settings. The description is a
+  /// user-facing string, so it comes from the l10n catalog for the device's
+  /// locale — never hardcoded (rule: every visible string is translated).
+  static final AndroidNotificationChannel _channel = () {
+    final l10n = lookupAppLocalizations(
+      PlatformDispatcher.instance.locale,
+    );
+    return AndroidNotificationChannel(
+      'andes_padel_channel',
+      'Andes Padel',
+      description: l10n.pushChannelDescription,
+      importance: Importance.high,
+    );
+  }();
 
   /// Initialize Firebase, request permissions, and set up message handlers.
   /// Call this once at app startup (before runApp or in main).
@@ -140,7 +150,7 @@ class PushNotificationService {
           'platform': Platform.isIOS ? 'ios' : 'android',
           'device_token': token,
         });
-        debugPrint('FCM token registered: ${token.substring(0, 20)}...');
+        debugPrint('FCM token registered (prefix ${token.substring(0, 8)}…)');
       }
 
       // Listen for token refresh

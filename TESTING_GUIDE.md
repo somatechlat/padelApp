@@ -168,7 +168,6 @@ There is no booking update or delete route; cancel is the exit path.
 | POST | `/api/payments/{id}/confirm-transfer/` | Staff |
 | POST | `/api/payments/{id}/reject-transfer/` | Staff |
 | POST | `/api/payments/{id}/refund/` | Staff |
-| POST | `/api/webhooks/stripe/` | Stripe webhook |
 
 There is no `POST /api/payments/`. Payment creation is nested under the booking.
 

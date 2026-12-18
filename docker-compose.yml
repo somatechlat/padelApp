@@ -59,9 +59,6 @@ services:
     secrets:
       - secret-key
       - db-password
-      - stripe-secret-key
-      - stripe-publishable-key
-      - stripe-webhook-secret
       # Target matches FIREBASE_CREDENTIALS_PATH in settings; the secret's
       # key name is only the label compose knows it by.
       - source: firebase-credentials
@@ -90,9 +87,6 @@ services:
     secrets:
       - secret-key
       - db-password
-      - stripe-secret-key
-      - stripe-publishable-key
-      - stripe-webhook-secret
       # Target matches FIREBASE_CREDENTIALS_PATH in settings; the secret's
       # key name is only the label compose knows it by.
       - source: firebase-credentials
@@ -113,9 +107,6 @@ services:
     secrets:
       - secret-key
       - db-password
-      - stripe-secret-key
-      - stripe-publishable-key
-      - stripe-webhook-secret
       # Target matches FIREBASE_CREDENTIALS_PATH in settings; the secret's
       # key name is only the label compose knows it by.
       - source: firebase-credentials
@@ -174,12 +165,6 @@ secrets:
     file: ./docker/runsecrets/secret-key
   db-password:
     file: ./docker/runsecrets/db-password
-  stripe-secret-key:
-    file: ./docker/runsecrets/stripe-secret-key
-  stripe-publishable-key:
-    file: ./docker/runsecrets/stripe-publishable-key
-  stripe-webhook-secret:
-    file: ./docker/runsecrets/stripe-webhook-secret
   firebase-credentials:
     file: ./docker/runsecrets/firebase-service-account.json
 

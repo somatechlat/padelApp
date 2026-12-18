@@ -50,8 +50,6 @@ class TestSecretBootCheck:
         "EMAIL_HOST": "smtp",
         "EMAIL_HOST_USER": "u",
         "EMAIL_HOST_PASSWORD": "p",
-        "STRIPE_SECRET_KEY": "sk_live_of_this_club",
-        "STRIPE_PUBLISHABLE_KEY": "pk_live_of_this_club",
     }
 
     def test_missing_secret_raises(self):
@@ -84,8 +82,7 @@ class TestSecretBootCheck:
         ("field", "value"),
         [
             ("DB_PASSWORD", "padel_prod_change_me"),
-            ("STRIPE_SECRET_KEY", "sk_test_replace_me"),
-            ("STRIPE_PUBLISHABLE_KEY", "pk_test_replace_me"),
+            ("EMAIL_HOST_PASSWORD", "replace_me"),
         ],
     )
     def test_template_values_rejected(self, field, value):
@@ -143,18 +140,17 @@ class TestProductionHostNormalization:
 
 
 class TestLocalprodSecretCheck:
-    """localprod is production-shaped but must never touch real money."""
+    """localprod is production-shaped but must never leak a real secret."""
 
     def _ok(self, **over):
         values = {
             "SECRET_KEY": "a" * 40,
-            "STRIPE_SECRET_KEY": "sk_test_abc",
-            "STRIPE_PUBLISHABLE_KEY": "pk_test_abc",
+            "DB_PASSWORD": "real-db-pass",
         }
         values.update(over)
         return values
 
-    def test_test_keys_pass(self):
+    def test_real_secrets_pass(self):
         from padel.settings._checks import validate_localprod_secrets
 
         validate_localprod_secrets(self._ok())
@@ -162,14 +158,13 @@ class TestLocalprodSecretCheck:
     @pytest.mark.parametrize(
         ("field", "value"),
         [
-            ("STRIPE_SECRET_KEY", "sk_live_abc"),
-            ("STRIPE_PUBLISHABLE_KEY", "pk_live_abc"),
-            ("STRIPE_SECRET_KEY", "not-a-stripe-key"),
             ("SECRET_KEY", "dev-only-abc"),
             ("SECRET_KEY", ""),
+            ("SECRET_KEY", "replace_me"),
+            ("DB_PASSWORD", "padel_prod_change_me"),
         ],
     )
-    def test_rejects_live_or_invalid(self, field, value):
+    def test_rejects_dev_placeholder_or_template(self, field, value):
         from padel.settings._checks import validate_localprod_secrets
 
         with pytest.raises(RuntimeError):

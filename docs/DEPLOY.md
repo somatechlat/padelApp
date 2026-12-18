@@ -98,7 +98,7 @@ certificates in `docker/runsecrets/tls`, `X-Forwarded-Proto $scheme`).
 | nginx layers | 1 | 1 | 1 (TLS inside) | **2** (host vhost → container) |
 | Email | file/console | file/console | files (`artifacts/outbox`) | real SMTP `mail.andespadelclub.com:465` |
 | Push (FCM) | off unless configured | off | **off** (`PUSH_DISABLED`) | real (firebase secret) |
-| Stripe | empty files = payments off | same | **test keys required**, live keys refused | operator's test keys |
+| Payments | transfer + cash only — no gateway to configure | same | same | same |
 | Celery | eager | eager | real worker + beat | real worker + beat |
 | Data seeding | `seeddemo-dev`, `mirror-prod` | `seeddemo-test` | `seeddemo-localprod` | **never** — no prod seed target exists, on purpose |
 | Verification | `make test-dev`, `make journey-dev` | `make test-test` | `make test-localprod`, `make journey-localprod` | curl + container health + logs (§6) |
@@ -107,7 +107,7 @@ certificates in `docker/runsecrets/tls`, `X-Forwarded-Proto $scheme`).
 ### Settings modules fail closed for exactly this reason
 
 `padel.settings.prod` will not import without the production secret set and a
-valid `prod-domain`; `prod_local` refuses live Stripe keys. That is what
+valid `prod-domain`. That is what
 stops a laptop from quietly becoming a production, and what stops production
 from booting with a laptop's configuration.
 
@@ -188,7 +188,7 @@ docker inspect andespadel-prod-backend --format '{{.RestartCount}}'   # must be 
 
 # no credential in any container's environment (secrets are files)
 docker inspect andespadel-prod-backend \
-  --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -Ei 'SECRET|STRIPE|PASSWORD|SMTP' | grep -v _FILE   # must print nothing
+  --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -Ei 'SECRET|PASSWORD|SMTP' | grep -v _FILE   # must print nothing
 
 # the public surface
 for p in /api/courts/ /api/club/ /api/auth/skill-levels/ /privacy /; do

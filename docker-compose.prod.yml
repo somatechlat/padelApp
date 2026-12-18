@@ -33,7 +33,7 @@ services:
       DJANGO_SETTINGS_MODULE: padel.settings.prod
     secrets:
       # Base compose already mounts the common ones (secret_key, db_password,
-      # stripe_*, firebase). These are the production-only values: the SMTP
+      # firebase). These are the production-only values: the SMTP
       # relay, the From address and the bare apex the host allowlist is
       # derived from.
       - email-host
@@ -73,7 +73,7 @@ services:
       DJANGO_SETTINGS_MODULE: padel.settings.prod
     secrets:
       # Base compose already mounts the common ones (secret_key, db_password,
-      # stripe_*, firebase). These are the production-only values: the SMTP
+      # firebase). These are the production-only values: the SMTP
       # relay, the From address and the bare apex the host allowlist is
       # derived from.
       - email-host
@@ -90,7 +90,7 @@ services:
       DJANGO_SETTINGS_MODULE: padel.settings.prod
     secrets:
       # Base compose already mounts the common ones (secret_key, db_password,
-      # stripe_*, firebase). These are the production-only values: the SMTP
+      # firebase). These are the production-only values: the SMTP
       # relay, the From address and the bare apex the host allowlist is
       # derived from.
       - email-host

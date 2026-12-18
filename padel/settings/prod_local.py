@@ -8,14 +8,13 @@ here so they are reviewable in one file and greppable. It therefore imports
 ``prod`` itself: importing prod would demand a real ``PROD_DOMAIN`` and
 non-empty SMTP credentials, which this mode deliberately does not have.
 
-The two modes differ only in **where things go** (payments, email, push, data)
-and **which host names they answer to**. They do not differ in security
-posture: DEBUG is off, gunicorn serves the app, cookies are Secure, and the
-app runs behind TLS.
+The two modes differ only in **where things go** (email, push, data) and
+**which host names they answer to**. They do not differ in security posture:
+DEBUG is off, gunicorn serves the app, cookies are Secure, and the app runs
+behind TLS.
 
 Restrictions enforced here, so a laptop cannot reach real systems:
 
-* Stripe keys must be test-mode; live keys are refused at import.
 * Email is file-based, never SMTP — nothing is delivered to a customer.
 * Push is disabled — no FCM send, in-app notifications still work.
 * HSTS is off. A one-year HSTS header on a laptop hostname is a footgun, and
@@ -87,12 +86,10 @@ PUSH_DISABLED = True
 # mode is a production-shaped stack with demo data in it.
 ALLOW_DEMO_SEED = True
 
-# --- Fail fast on anything that could take real money -----------------------
+# --- Fail fast on leaked template secrets ----------------------------------
 validate_localprod_secrets(
     {
         "SECRET_KEY": read_secret("secret-key"),
         "DB_PASSWORD": read_secret("db-password"),
-        "STRIPE_SECRET_KEY": read_secret("stripe-secret-key"),
-        "STRIPE_PUBLISHABLE_KEY": read_secret("stripe-publishable-key"),
     }
 )

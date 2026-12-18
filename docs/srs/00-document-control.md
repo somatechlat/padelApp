@@ -84,6 +84,6 @@
 | **L10n** | Localization |
 | **ORM** | Object-Relational Mapping (Django) |
 | **Celery** | Asynchronous task queue |
-| **Stripe** | Payment gateway |
+| **Payments** | Bank transfer (receipt photo) + cash at venue — **no payment gateway** (card payments were removed from scope) |
 | **Argon2** | Password hashing algorithm (Django default) |
 | **Fernet** | Symmetric encryption (cryptography lib) used by Django |

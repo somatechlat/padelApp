@@ -182,13 +182,12 @@ process, one `cat` from a commit).
   file is unreadable in the container (macOS hides this: Docker Desktop
   remaps ownership, which is how dev survives it). The directory is what
   keeps the host side private.
-- names: `secret-key`, `db-password`, `stripe-secret-key`,
-  `stripe-publishable-key`, `stripe-webhook-secret`,
+- names: `secret-key`, `db-password`,
   `firebase-service-account.json`, plus prod-only `email-host`,
   `email-host-user`, `email-host-password`, `email-from`, `prod-domain`
 
 `prod.py` refuses to boot on a missing secret, on the `dev-only-` prefix, or on
-a value copied from a template (`sk_test_replace_me`, `padel_prod_change_me`).
+a value copied from a template (`padel_prod_change_me`, `replace_me`).
 Topology — DB name/user/host, the redis URL — is configuration and lives in the
 settings modules, not in the secret set.
 
@@ -199,8 +198,7 @@ does not). See `padel/urls.py`:
 
 - `/api/auth/` — users + gdpr (login, register, verify, reset, devices, skill-levels)
 - `/api/` — courts, bookings, payments, notifications, reports, events,
-  tournaments, open-matches, news, club, banners
-- `/api/webhooks/stripe/`
+  tournaments, open-matches, news, club, banners, change-requests
 - `/adminpanel/` — server-rendered staff dashboard
 - `/api/schema|docs|redoc/` — drf-spectacular
 
@@ -322,8 +320,9 @@ Port map within each env: `N000` db, `N001` redis, `N002` backend/API,
   `padel/settings/_posture.py` (the security settings both production-shaped
   modes share) instead, so the two cannot drift. Same security
   posture as prod (`DEBUG=False`, gunicorn, secure cookies, TLS), only the
-  destinations differ (test Stripe keys enforced, file-based email, push off,
-  demo data). It refuses `sk_live_`/`pk_live_` at import. HSTS is deliberately
+  destinations differ (file-based email, push off, demo data). There is no
+  payment gateway anywhere — bookings are paid by bank transfer or cash at the
+  venue. HSTS is deliberately
   **off** there — a one-year HSTS header on a laptop hostname is a footgun and
   preload is effectively irreversible. That is the single intentional
   divergence from prod; do not "fix" it by turning preload on locally.
@@ -627,7 +626,7 @@ Ordered by cost of ignoring it. Paid down on 2026-09-29; what remains:
    they worked only because Django re-exports those stdlib names. Use
    `from datetime import datetime, timedelta`.
 
-## 10b. Store release status (as of 2026-10-04)
+## 10b. Store release status (as of 2026-12-17)
 
 ### iOS — App Store
 
@@ -635,9 +634,9 @@ Ordered by cost of ignoring it. Paid down on 2026-09-29; what remains:
 |---|---|
 | App Store Connect app | **AndesPadel**, id `6806321664` |
 | Bundle id | `com.andes.padel.padelApp` |
-| Version / build | 1.0 / **13** (`mobile/pubspec.yaml` `1.0.0+13`) |
-| Status | **1.0 / build 13 submitted for review 2026-10-16** — `WAITING_FOR_REVIEW`, release after approval. Builds 1–12 all expired (TestFlight builds expire ~90 days after upload). |
-| Android | `1.0.0+13` (`versionCode 13`) live on the landing page: `https://app.andespadelclub.com/padelapp.apk`. Prior build kept as `padelapp.apk.prev`. |
+| Version / build | **1.1.0 / 15** (`mobile/pubspec.yaml` `1.1.0+15`) |
+| Status | **1.1.0 / build 15 is `READY_FOR_SALE`** (submitted 2026-12-15, Apple approved it). 1.0 is `READY_FOR_SALE` too. Build numbers 1–12 and 14 were rejected/expired along the way (build 13 shipped as the first public release). |
+| Android | `1.1.0+15` (`versionCode 15`) live on the landing page: `https://app.andespadelclub.com/padelapp.apk`. Prior build kept as `padelapp.apk.prev`. **No Play Store account yet** — the APK is only on the landing page. |
 | Age rating | 4+ (only `userGeneratedContent` flagged) |
 | Primary category | Sports (secondary: Health & Fitness) |
 | Price | Free — no Paid Apps agreement, no banking/tax needed |
@@ -646,9 +645,10 @@ Ordered by cost of ignoring it. Paid down on 2026-09-29; what remains:
 
 **The account is free.** Do not apply the Paid Apps agreement, banking or
 W-8BEN — those exist so Apple can pay you for paid apps and IAP. Court
-bookings are paid through Stripe outside Apple's IAP, which is allowed for
-real-world services (a physical court at a physical venue). Say so plainly if
-a reviewer raises Guideline 3.1.1.
+bookings are paid by bank transfer (receipt upload) or cash at the venue —
+real-world services (a physical court at a physical venue), nothing charged
+online and no in-app purchases. Say so plainly if a reviewer raises
+Guideline 3.1.1.
 
 **`es-EC` is not a valid App Store locale.** Apple has no per-country
 Spanish. The three are `es-ES` (Spain), `es-MX` (Latin America — including

@@ -221,8 +221,8 @@ gitignored — copy the live one aside first, then add the one new key it needs:
 PROD_DOMAIN = "andespadelclub.com"
 ```
 
-Everything else (SECRET_KEY, DB_*, REDIS_URL, EMAIL_*, STRIPE_*) is reused as
-it already is on the box.
+Everything else (SECRET_KEY, DB_*, REDIS_URL, EMAIL_*) is reused as it
+already is on the box.
 
 **Step 3:** retire the legacy stack and preserve its data.
 

@@ -40,10 +40,6 @@ secrets-init:
 	@mkdir -p $(SECRETS)
 	@test -s $(SECRETS)/secret-key || openssl rand -hex 32 > $(SECRETS)/secret-key
 	@test -s $(SECRETS)/db-password || openssl rand -hex 9 > $(SECRETS)/db-password
-	@# Stripe is optional in dev/test: empty files mean "payments disabled",
-	@# which settings read as "" rather than a fake key.
-	@for f in stripe-secret-key stripe-publishable-key stripe-webhook-secret; do \
-		test -e $(SECRETS)/$$f || : > $(SECRETS)/$$f; done
 	@test -e $(SECRETS)/firebase-service-account.json || : > $(SECRETS)/firebase-service-account.json
 	@# Compose mounts file secrets with the host's mode intact, and the app
 	@# reads them as uid 1000 — a 0600 root-owned file is unreadable in the
@@ -64,8 +60,8 @@ up-test: secrets-init
 up-prod:
 	$(COMPOSE_PROD) up -d
 
-# localprod needs real test-mode Stripe keys and a self-signed cert for the
-# TLS terminator; both are one-time setup steps with their own targets.
+# localprod needs a self-signed cert for the TLS terminator (one-time setup
+# with its own target).
 up-localprod: secrets-localprod certs-localprod
 	$(COMPOSE_LOCALPROD) up -d --build
 
@@ -113,21 +109,9 @@ seeddemo-test:
 seeddemo-localprod: secrets-localprod certs-localprod
 	$(COMPOSE_LOCALPROD) run --rm --no-deps -T -e DJANGO_SETTINGS_MODULE=padel.settings.prod_local backend python manage.py seed_demo
 
-# localprod refuses to start on placeholders — it runs on real Stripe TEST
-# keys, because the point of the mode is exercising the payment path in
-# production shape. Drop them in docker/runsecrets/ once and they are reused.
+# localprod refuses to start on placeholder secrets — the point of the mode is
+# exercising the stack in production shape without leaking a real secret.
 secrets-localprod: secrets-init
-	@for f in stripe-secret-key stripe-publishable-key; do \
-		if [ ! -s $(SECRETS)/$$f ]; then \
-			echo "✗ $(SECRETS)/$$f is empty. Put a real Stripe TEST key in it"; \
-			echo "  (sk_test_…/pk_test_…) — localprod will not start on a placeholder."; \
-			exit 1; \
-		fi; \
-		case "$$(cat $(SECRETS)/$$f)" in \
-			sk_live_*|pk_live_*) echo "✗ $(SECRETS)/$$f holds a LIVE key."; exit 1;; \
-			*replace_me*) echo "✗ $(SECRETS)/$$f holds the template value."; exit 1;; \
-		esac; \
-	done
 	@chmod 700 $(SECRETS)
 	@find $(SECRETS) -maxdepth 1 -type f -exec chmod 644 {} + 2>/dev/null || true
 

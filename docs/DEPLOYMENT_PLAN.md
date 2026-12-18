@@ -129,7 +129,7 @@ docker compose exec backend python manage.py seed_demo  # optional
   - DB_NAME=padel_prod, DB_USER=padel, DB_PASSWORD=(strong)
   - REDIS_URL=redis://redis:6379/0
   - EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD (SMTP)
-  - STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET
+  - (no payment gateway — bookings are paid by bank transfer or cash at the venue)
 
 ### PHASE 3: SSL Certificate
 
@@ -202,8 +202,8 @@ Before PHASE 2, I need:
 1. **SECRET_KEY** — or I generate a random 50-char key
 2. **DB_PASSWORD** — or I generate a strong one
 3. **SMTP credentials** — host, port, user, password
-4. **Stripe keys** — `sk_live_...`, `pk_live_...`, webhook secret
-   - Or use test keys for testing: `sk_test_...`, `pk_test_...`
+4. *(removed — no payment gateway. Bookings are paid by bank transfer or cash
+   at the venue; nothing is charged online.)*
 
 ---
 

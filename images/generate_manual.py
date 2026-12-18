@@ -500,7 +500,7 @@ add_table(
     [
         ["pending", "Pago pendiente de procesamiento"],
         ["pending_transfer", "Esperando confirmación de transferencia"],
-        ["captured", "Pago capturado exitosamente (Stripe)"],
+        ["captured", "Pago capturado exitosamente"],
         ["confirmed", "Pago confirmado manualmente"],
         ["failed", "Pago fallido o rechazado"],
         ["refunded", "Reembolso procesado"],
@@ -509,7 +509,6 @@ add_table(
 doc.add_paragraph()
 
 doc.add_heading("Métodos de pago soportados:", level=3)
-add_bullet("stripe — Tarjeta de crédito/débito vía Stripe")
 add_bullet("transfer — Transferencia bancaria (requiere confirmación manual)")
 add_bullet("cash — Pago en efectivo")
 
@@ -748,7 +747,7 @@ doc.add_paragraph(
 
 doc.add_heading("Filtros disponibles:", level=3)
 add_bullet("Por estado del pago (pending_transfer, confirmed, captured, refunded, failed)")
-add_bullet("Por método de pago (transfer, stripe, cash)")
+add_bullet("Por método de pago (transfer, cash)")
 
 doc.add_heading("Columnas de la tabla:", level=3)
 add_bullet("ID Pago (UUID truncado)")

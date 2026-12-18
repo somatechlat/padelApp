@@ -138,8 +138,9 @@ more than one view (and from Celery). Both layers are required.
 | `refund` | Refuses a non-positive amount, an amount greater than what was captured, and a second refund of the same payment. Amounts are coerced via `Decimal(str(...))` because `payment.amount` can arrive as a bare string on an unsaved instance. |
 | `_record_cash_payment` | `transaction.atomic()` around the `Payment` insert **and** the booking transition. If `booking.transition_to("confirmed")` raises — cancelled in a race, illegal transition, lock timeout — the `Payment` row rolls back with it. No orphan. |
 
-The Stripe call in `refund` happens *after* the bounds checks and *before* the
-status write, so an over-amount refund never reaches Stripe.
+There is no payment gateway: `refund` only flips the recorded payment to
+`REFUNDED` after the bounds checks pass, so an over-amount refund is rejected
+before any state changes.
 
 ---
 

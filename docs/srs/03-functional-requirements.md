@@ -174,7 +174,7 @@
 ## M06 — Payments & Billing
 
 ### F-0035 · Payment Methods
-- **Description:** (a) Card via **Stripe** (incl. Apple/Google Pay); (b) bank transfer → status `pending_transfer`, admin-confirmed (F-0053); (c) cash at venue → recorded by receptionist. Card data never touches our servers (Stripe Elements) (C11).
+- **Description:** (a) bank transfer → status `pending_transfer`, admin-confirmed (F-0053); (b) cash at venue → recorded by receptionist. **No card payments, no payment gateway** — nothing is charged online (C11).
 - **ISO:** PCI-DSS scope minimization, 27001 A.10.
 
 ### F-0035a · Bank Transfer Proof of Payment
@@ -185,7 +185,7 @@
   4. Admin/staff views the proof image in the admin panel (F-0053) and confirms or rejects the transfer.
   5. On confirmation, the client receives a push/in-app notification (`transfer_confirmed`) and the booking status advances to `confirmed`.
   6. On rejection (e.g., wrong amount, invalid proof), the client receives a notification (`transfer_rejected`) with a reason, and the payment status becomes `failed`; the booking hold expires.
-  7. Image constraints: max 5 MB, JPEG/PNG only, stored encrypted at rest (F-0070), served via signed URL (expires in 1 h).
+  7. Image constraints: JPEG/PNG only; size/pixel limits are admin-configurable via the club config API (never hardcoded in the app); stored encrypted at rest (F-0070), served via signed URL (expires in 1 h).
 - **ISO:** 25010 Functional suitability, 27001 A.8 (media handling).
 
 ### F-0036 · Payment Lifecycle
@@ -205,7 +205,7 @@
 - **ISO:** 25010 Usability, 9001 records.
 
 ### F-0040 · Reconciliation Report **[admin]**
-- **Description:** Stripe payouts vs recorded payments reconciled; discrepancies flagged for the owner.
+- **Description:** *(superseded — no payment gateway exists)* Reconciliation of recorded transfer/cash payments; discrepancies flagged for the owner.
 - **ISO:** 9001 records.
 
 ---
@@ -414,7 +414,7 @@
 - **Description:** `/api/v1/health/` returns DB/Redis reachability; used by deployment checks.
 - **ISO:** 25010 Reliability.
 
-### F-0078 · Webhooks **[v2]** — Stripe signature-verified webhook endpoint (documented; v1 polls Stripe API instead).
+### F-0078 · Webhooks **[removed]** — was a Stripe webhook; there is no payment gateway in the product, so no webhook exists.
 
 ---
 
@@ -437,7 +437,7 @@
 - **ISO:** 25010 Usability.
 
 ### F-0083 · Payment Screens
-- **Description:** Payment method selection screen; Stripe card (Elements); transfer instructions with bank details + photo upload of transfer receipt (F-0035a); cash option note; payment status tracking; failure recovery with hold re-validation.
+- **Description:** Payment method selection screen (bank transfer or cash at venue); transfer instructions with bank details + photo upload of transfer receipt (F-0035a); cash option note; payment status tracking; failure recovery with hold re-validation. No card payments.
 - **ISO:** PCI scope minimized.
 
 ### F-0084 · My Bookings

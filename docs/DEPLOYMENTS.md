@@ -140,7 +140,7 @@ than serving on a retired name.
 | DB password | `padel_dev` | `padel_test` | strong secret in `secrets.py` |
 | Celery eager | True (dev) | False | False |
 | Email | console | console | real SMTP in `secrets.py` |
-| Stripe | test keys | test keys | live or test keys |
+| Payments | transfer + cash (no gateway) | same | same |
 | Allowed hosts | `*` / localhost | test host | `PROD_DOMAIN` from `settings/secrets.py` (required) |
 | SSL | off | off | terminated by host nginx |
 | Public API URL (mobile) | `http://127.0.0.1:28002/api` | `http://<test-host>:29002/api` | `https://app.andespadelclub.com/api` |

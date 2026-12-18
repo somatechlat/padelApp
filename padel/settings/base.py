@@ -185,12 +185,11 @@ CACHES = {
 # the push channel is silently skipped (in-app + email still work).
 FIREBASE_CREDENTIALS_PATH = "/run/secrets/firebase-service-account.json"
 
-# --- Stripe -------------------------------------------------------------------
-# Optional here so a laptop or CI run works with no payment credentials at
-# all; prod and localprod refuse to start without them (see their validation).
-STRIPE_SECRET_KEY = read_secret("stripe-secret-key", default="")
-STRIPE_PUBLISHABLE_KEY = read_secret("stripe-publishable-key", default="")
-STRIPE_WEBHOOK_SECRET = read_secret("stripe-webhook-secret", default="")
+# --- Payments ---------------------------------------------------------------
+# There is NO payment gateway. Bookings are paid by bank transfer (receipt
+# photo, staff-confirmed) or in cash at the venue — physical, in Ecuador.
+# Nothing in the stack holds card data or calls a processor, so there are no
+# payment credentials to configure here. See apps/payments/services.py.
 
 # --- JWT (SimpleJWT, rotating + blacklist, constraint F-0072) ----------------
 from datetime import timedelta  # noqa: E402

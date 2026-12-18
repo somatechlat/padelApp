@@ -33,7 +33,7 @@ The product manages the operation of a padel court rental business:
 | Web Admin | Django Admin (customized) | Operations, schedule, users, payments, events, reports |
 | Backend | Django 5.x + DRF + PostgreSQL | REST API, business logic, persistence, async jobs (Celery) |
 | Notifications | FCM + email (Celery queue) | Push / email delivery |
-| Payments | Stripe + manual transfer + cash | Payment lifecycle |
+| Payments | Bank transfer + cash at venue (no gateway) | Payment lifecycle |
 
 **Proposal deliverables mapping (§3 of the approved proposal):**
 

@@ -51,7 +51,7 @@
 | GET | `/bookings/{id}/` | access | owner/admin | Detail | F-0023 |
 | PATCH | `/bookings/{id}/reschedule/` | access | owner/admin | Modify | F-0024 |
 | POST | `/bookings/{id}/cancel/` | access | owner/admin | Cancel | F-0025 |
-| POST | `/bookings/{id}/confirm-payment/` | access | user | Stripe confirm | F-0021 |
+| POST | `/bookings/{id}/payments/` | access | user | Create payment (transfer/cash) | F-0021 |
 | POST | `/payments/{id}/upload-proof/` | access | owner | Upload transfer receipt photo | F-0035a |
 | GET | `/bookings/{id}/invoice.pdf` | access | user | Invoice | F-0028 |
 | GET | `/notifications/` | access | user | In-app center | F-0046 |
@@ -104,7 +104,7 @@ Roles legend: `r`=recepcionista, `g`=gerente, `d`=dueño, `s`=superadmin.
 | Court List | Browse courts | F-0081 |
 | Court Detail | Schedule, availability, start booking | F-0081 |
 | Booking Wizard (4 steps) | Date → Time → Summary → Pay | F-0082 |
-| Payment | Stripe / transfer / cash instructions | F-0083 |
+| Payment | Transfer / cash instructions (no gateway) | F-0083 |
 | My Bookings (upcoming/past/cancelled) | Manage | F-0084 |
 | Booking Detail | Info, cancel/reschedule, invoice | F-0084 |
 | Events Feed | Events, tournaments, news list | F-0087/F-0102 |
@@ -122,7 +122,7 @@ Roles legend: `r`=recepcionista, `g`=gerente, `d`=dueño, `s`=superadmin.
 
 ### 5.2.4 Platform Interfaces
 - **FCM/APNS** registration + token refresh; push handling with deep links.
-- **Stripe SDK** (Elements / PaymentSheet) for card + Apple/Google Pay.
+- *(no payment SDK — payments are bank transfer + cash at the venue)*
 - **Keychain/Keystore** secure storage; biometric (v2).
 
 ---
@@ -144,8 +144,6 @@ Roles legend: `r`=recepcionista, `g`=gerente, `d`=dueño, `s`=superadmin.
 
 | Interface | Protocol | Data | Security |
 |-----------|----------|------|----------|
-| Stripe API | HTTPS REST | Payment intents, refunds, payouts | API keys in `secrets.py`; signature verification (v2 webhook) |
-| Stripe SDK (mobile) | Native SDK | Card/payment sheets | PCI SAQ-A |
 | FCM | HTTPS | Push payloads | Server key in `secrets.py` |
 | APNS | HTTPS | iOS push | JWT/provider key in `secrets.py` |
 | SMTP | SMTP/TLS | Transactional email | Credentials in `secrets.py` |

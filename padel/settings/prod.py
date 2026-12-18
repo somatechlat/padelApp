@@ -68,7 +68,5 @@ validate_production_secrets(
         "EMAIL_HOST": EMAIL_HOST,
         "EMAIL_HOST_USER": EMAIL_HOST_USER,
         "EMAIL_HOST_PASSWORD": EMAIL_HOST_PASSWORD,
-        "STRIPE_SECRET_KEY": read_secret("stripe-secret-key", default=None),
-        "STRIPE_PUBLISHABLE_KEY": read_secret("stripe-publishable-key", default=None),
     }
 )

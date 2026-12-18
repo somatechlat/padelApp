@@ -7,16 +7,12 @@ REQUIRED_PROD_SECRETS = (
     "EMAIL_HOST",
     "EMAIL_HOST_USER",
     "EMAIL_HOST_PASSWORD",
-    "STRIPE_SECRET_KEY",
-    "STRIPE_PUBLISHABLE_KEY",
 )
 
 # Values that ship as examples in the templates and must never reach a real
 # deployment. They are the shape of a secret, not one, and a box running on
-# them looks healthy right up until it hits Stripe or Postgres.
+# them looks healthy right up until it hits Postgres.
 PLACEHOLDER_SECRET_VALUES = {
-    "sk_test_replace_me",
-    "pk_test_replace_me",
     "padel_prod_change_me",
     "change_me",
     "replace_me",
@@ -100,12 +96,12 @@ def derive_prod_hosts(domain):
 
 
 def validate_localprod_secrets(values):
-    """Refuse anything that could move real money or ship a real secret.
+    """Refuse anything that could ship a real secret.
 
     The local-as-production mode must be production-*shaped* without being
-    production. Live Stripe keys are the one thing that would make a laptop
-    run charge a real card, so they are rejected at import rather than
-    discovered in a statement.
+    production: a real random SECRET_KEY and no template placeholders. There
+    is no payment gateway to protect against — bookings are paid by transfer
+    or cash at the venue — so the only footgun left is a leaked real secret.
     """
     secret_key = str(values.get("SECRET_KEY") or "")
     if not secret_key:
@@ -115,22 +111,10 @@ def validate_localprod_secrets(values):
             "localprod requires a real random SECRET_KEY (the dev placeholder "
             "is refused, same as production)."
         )
-    for name in ("STRIPE_SECRET_KEY", "STRIPE_PUBLISHABLE_KEY"):
-        value = str(values.get(name) or "")
-        if not value:
-            raise RuntimeError(f"localprod requires /run/secrets/{name.lower().replace('_', '-')}.")
+    for name, value in values.items():
+        value = str(value or "")
         if value in PLACEHOLDER_SECRET_VALUES:
             raise RuntimeError(
                 f"{name} still holds the template value {value!r}. localprod "
-                "runs on real test-mode keys, not placeholders."
-            )
-        if value.startswith(("sk_live_", "pk_live_")):
-            raise RuntimeError(
-                f"{name} is a LIVE Stripe key. localprod refuses live keys — "
-                "use sk_test_/pk_test_ so no real card can be charged."
-            )
-        if not value.startswith(("sk_test_", "pk_test_")):
-            raise RuntimeError(
-                f"{name} must be a Stripe TEST key (sk_test_/pk_test_), got a "
-                "value with neither prefix."
+                "runs on real values, not placeholders."
             )

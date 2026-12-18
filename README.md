@@ -12,8 +12,10 @@ Three surfaces, one repo:
 
 Postgres + Redis behind nginx. Docker Compose driven.
 
-**Status (2026-10-04):** iOS build 8 is **in App Store review**; the Android
-AAB is built and signed, awaiting upload to Play. Live API:
+**Status (2026-12-17):** iOS **1.1.0 (build 15)** and 1.0 are **live on the
+App Store** (`READY_FOR_SALE`). The signed Android **1.1.0 (versionCode 15)**
+APK is on the landing page (`https://app.andespadelclub.com/padelapp.apk`) —
+there is no Play Store account yet. Live API:
 `https://app.andespadelclub.com/api`. See `AGENTS.md` for the full operating
 brief — including a project-structure map in §1b and the release record in
 §10b.

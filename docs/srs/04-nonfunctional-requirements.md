@@ -161,7 +161,7 @@
 - **ISO:** 27001/9001/GDPR.
 
 ### NFR-0028 · Payment Security Compliance
-- **Requirement:** PCI-DSS SAQ-A scope: card data handled by Stripe Elements only; no card data in our DB, logs, or analytics.
+- **Requirement:** PCI-DSS: no card data exists anywhere — payments are bank transfer or cash at the venue, and no payment SDK is bundled.
 - **Metric:** Code scan: no `card/cvv/pan` persistence fields.
 - **ISO:** PCI-DSS SAQ-A.
 
