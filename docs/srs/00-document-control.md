@@ -7,9 +7,9 @@
 | Project | Padel Court Reservation & Management System |
 | Document | Software Requirements Specification (SRS) |
 | Document ID | SRS-PADEL-001 |
-| Version | 1.2 |
-| Status | Draft for review |
-| Date | 2026-08-19 |
+| Version | 1.3 |
+| Status | Approved — v1 baseline in production |
+| Date | 2026-12-18 |
 | Standards | ISO/IEC/IEEE 29148:2018, ISO/IEC 25010:2011, ISO/IEC 27001:2022, ISO 9001:2015, GDPR |
 | Author | Product Engineering (AI-assisted) |
 | Classification | Internal — Confidential |
@@ -36,6 +36,7 @@
 | 1.0 | 2026-08-12 | Engineering | Initial baseline. All modules M01–M17 defined. v1/v2 scope split applied. |
 | 1.1 | 2026-08-12 | Engineering | Corrected cross-references (cancellation policy F-0041/F-0042, audit log F-0067, password NFR-0002, transport NFR-0005); M01–M17 naming; EUR→USD; removed duplicate glossary entry; aligned wizard (4 steps) and nav tabs (5, incl. Events); added assumptions A16–A18 (venue map, integrations, phone/WhatsApp bookings). |
 | 1.2 | 2026-08-19 | Engineering | Added F-0035a (Bank Transfer Proof of Payment) with photo upload, admin confirm/reject flow, notification triggers; updated F-0053, F-0083, F-0045; added `proof_image` and `rejection_reason` to Payment entity; added `POST /payments/{id}/upload-proof/` and `POST /admin/payments/{id}/reject-transfer/` endpoints; added TC-0035a. |
+| 1.3 | 2026-12-18 | Engineering | **Baseline change** per the operator's change list (`docs/plans/2026-12-15-malla-de-cambios.md`). Added module M18 (F-0107…F-0124): mandatory Level+Category at registration, profile echo of chosen values, **strict** level match on event join (equality, not ≥), level/category change request, event eligibility chips (B13), unjoin action (B14), booking price breakdown wrap (C13), users-per-channel + canal badge (C10/C12), admin cancellation alert (F10), hero CTA + big button coexistence (G1), "Fotos del Club" gallery reusing `PromoBanner` (J1–J5), zero-hardcoded-business-values rule (I), emoji picker (B10), APK-via-landing and iOS App Store release tracks. Updated 07/08 matrices and added 09-delivery-verification-record. Traceability IDs and code comments audited against the current codebase on the same date. |
 
 ---
 

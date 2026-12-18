@@ -54,3 +54,14 @@
 | apps/notifications/**, apps/bookings/services.py | agent-fixes | F10 admin cancellation alert |
 | apps/reports/services.py, apps/adminpanel/{views/dashboard.py,templates/adminpanel/{dashboard,calendar,payments,banners}.html,templates/base_admin.html} | agent-fixes | C10 users-per-channel, C12 canal badge, J5 Fotos del Club admin |
 | mobile/lib/**, mobile/integration_test/** | agent-fixes | J gallery, B13/B14, A4 dialog, C13 breakdown, emoji/latency/toast bugs |
+
+## 2026-12-18 doc-control-iso — ACTIVE (documentation baseline + code-comment audit)
+
+> Operator ordered all work documented under ISO document control and every
+> doc/comment verified against the current code.
+
+| Path | Owner | Scope |
+|---|---|---|
+| docs/srs/** | agent-docs | SRS-PADEL-001 v1.3 change control, traceability + verification matrices |
+| docs/*.md, docs/plans/*.md | agent-docs | deployment records, completion record |
+| mobile/lib/**, mobile/integration_test/**, mobile/tool/** | agent-docs | code-comment audit (read + comment fixes only) |

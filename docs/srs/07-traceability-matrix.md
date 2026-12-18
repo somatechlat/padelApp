@@ -193,8 +193,33 @@ Legend — 25010 characteristics: FS=Functional suitability, PE=Performance effi
 
 ---
 
+## M18 — December 2026 Change Set [v1.3]
+
+| Req | Module | 25010 | 27001 / Other | Test |
+|-----|--------|-------|---------------|------|
+| F-0107 Mandatory Level+Category at registration | M01, M15 | FS, US | A.9 | TC-0107 |
+| F-0108 Profile shows chosen level/category | M01, M15 | FS | — | TC-0108 |
+| F-0109 Strict level match on event join | M11 | FS | — | TC-0109 |
+| F-0110 Level/category change request | M01, M09 | FS, SE | A.9 | TC-0110 |
+| F-0111 Event eligibility chips (B13) | M15 | FS, US | — | TC-0111 |
+| F-0112 Event unjoin (B14) | M11, M15 | FS | — | TC-0112 |
+| F-0113 Category required on join (B2) | M11 | FS | — | TC-0113 |
+| F-0114 Booking price breakdown wrap (C13) | M15 | US, PO | — | TC-0114 |
+| F-0115 Users per channel + canal badge (C10/C12) | M09, M10 | FS | A.12 | TC-0115 |
+| F-0116 Admin cancellation alert (F10) | M08 | FS | — | TC-0116 |
+| F-0117 Hero CTA + big button coexist (G1) | M15 | US | — | TC-0117 |
+| F-0118 Fotos del Club slider (J1/J2) | M09, M15 | FS, US | — | TC-0118 |
+| F-0119 Full-screen photo viewer (J3) | M15 | US | — | TC-0119 |
+| F-0120 Gallery admin management (J5) | M09 | FS | — | TC-0120 |
+| F-0121 Zero hardcoded business values (I) | ALL | MA, PO | — | TC-0121 |
+| F-0122 Emoji picker (B10) | M15 | US | — | TC-0122 |
+| F-0123 Android APK via landing | — | PO | — | TC-0123 |
+| F-0124 iOS App Store release track | — | PO | — | TC-0124 |
+
+---
+
 ## Completeness Check
 
-- v1 modules: M01–M11, M13–M16 → all features mapped above.
+- v1 modules: M01–M11, M13–M16, M18 → all features mapped above.
 - v2 modules/features: F-0010, F-0033, F-0034, F-0049, F-0078, M12 (F-0063..66), M17 (F-0104..06) → excluded from tests, documented for completeness.
 - Every v1 feature has exactly one TC reference; TC definitions live in `08`.

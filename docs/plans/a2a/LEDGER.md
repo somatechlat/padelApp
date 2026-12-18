@@ -65,3 +65,17 @@ Log every commit that touches a claimed path. Never delete or edit entries.
 - feat(admin): galeria "Fotos del Club" con 6 fotos reales publicadas via seed (PromoBanner)
 - test: harness de captura con dart-define (env del host no llega al simulador), cierre robusto de date picker y botones
 - deploy: backend prod 015d86d + e9233e9; APK release 59MB publicado en landing (padelapp.apk); iOS build 16 (1.2.0) subido a TestFlight/ASC
+
+## 2026-12-18 doc-control-iso — documentation baseline + code-comment audit
+
+- feat: emoji palette renders bundled Twemoji artwork (39 PNG 72x72, CC-BY 4.0,
+  THIRD_PARTY_NOTICES.md); inserts the real emoji char. COLR font approach
+  abandoned — Impeller does not draw COLR glyphs on iOS; global
+  fontFamilyFallback abandoned — it poisoned text metrics (ListTile overflow).
+- docs(srs): SRS-PADEL-001 v1.3 — module M18 (F-0107..F-0124) covering the
+  Dec-2026 malla; 07/08 matrices updated; new 09-delivery-verification-record
+  (deployments, simulator evidence, limitations LIM-01..03). README + change
+  log updated. DEPLOYMENTS.md points at doc 09 for delivery history.
+- audit: code comments verified against code — events/models.py A4 comment
+  corrected (exact match, not >=); emoji picker provenance documented.
+- verify: flutter analyze clean, flutter test 70/70, py_compile on edited model.

@@ -220,6 +220,31 @@
 
 ---
 
+## 8.2a M18 — December 2026 Change Set
+
+| Req | TC | Method | Acceptance Criteria | Evidence |
+|-----|-----|--------|---------------------|----------|
+| F-0107 | TC-0107 | T + M | Register requires level & category from API catalogs; catalog failure blocks visibly; no auto-select | `apps/users/tests*`, `mobile/integration_test/capture_register_test.dart` (screenshot) |
+| F-0108 | TC-0108 | T (widget) + M | Profile shows exactly the values chosen at sign-up ("Intermedio / Segunda") | `mobile/test/malla_widgets_test.dart`, `app_journeys_test.dart` f30 |
+| F-0109 | TC-0109 | T | Join refused on lower AND higher level (`order` equality); category must be in event set; no auto-upgrade | `apps/events/tests*` (validate_player_eligibility) |
+| F-0110 | TC-0110 | T (widget) + M | Change-request form: reason field with emoji picker, 0/500 counter, submit stores request | `malla_widgets_test.dart`, `capture_fixes_test.dart` f30/f31 |
+| F-0111 | TC-0111 | T (widget) + M | Event cards show Nivel/Categoría chips from server fields only (no fabricated values) | `capture_fixes_test.dart` f20 |
+| F-0112 | TC-0112 | T + M | "YA NO ME APUNTO" visible to signed-up user; withdraw works | `capture_fixes_test.dart` f21 |
+| F-0113 | TC-0113 | T | Category choice mandatory when event has categories | `apps/events/tests*` (_validate_category_choice) |
+| F-0114 | TC-0114 | T (widget) | Price breakdown wraps within container; never truncated | `capture_fixes_test.dart` C13 snapshot |
+| F-0115 | TC-0115 | T | Dashboard reports users per channel; canal badge rendered | `apps/adminpanel/tests.py`, `apps/reports` tests |
+| F-0116 | TC-0116 | T | Admin cancellation creates user alert record + push payload | `apps/notifications` tests, `apps/bookings/tests_malla_*` |
+| F-0117 | TC-0117 | T (widget) + M | Hero CTA (with pill) and big RESERVA AHORA coexist on home | `malla_widgets_test.dart`, `app_journeys_test.dart` f01 |
+| F-0118 | TC-0118 | T (widget) + M | Gallery slider 16:9, photo-only (no title), admin-driven content | `capture_fixes_test.dart` f05 |
+| F-0119 | TC-0119 | T (widget) + M | Tapping a photo opens the full-screen viewer | `app_journeys_test.dart` photo-viewer snapshot |
+| F-0120 | TC-0120 | T | Admin manages gallery photos as banner entries | `apps/adminpanel/tests.py` |
+| F-0121 | TC-0121 | S + Review | No business constants in mobile code; all values from API/Admin; contract violations fail loudly | Code review + `malla_widgets_test.dart` |
+| F-0122 | TC-0122 | T (widget) + M | Emoji palette shows colored artwork; inserts real emoji character | `capture_emoji_test.dart` e02 (screenshot) |
+| F-0123 | TC-0123 | M | Release APK served from the club landing | Deploy record `09-delivery-verification-record.md` |
+| F-0124 | TC-0124 | M | IPA uploaded to ASC; store locale es-MX mapped | `mobile/tool/release_ipa.sh`; deploy record `09` |
+
+---
+
 ## 8.3 Test Execution & Sign-off
 
 - All T/S gates run in CI on every merge; coverage thresholds enforced (NFR-0029).

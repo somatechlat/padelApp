@@ -500,6 +500,95 @@
 
 ---
 
+## M18 — December 2026 Change Set (Malla de Cambios) **[v1.3 Baseline]**
+
+> Added to v1.3 per the operator's change list (`docs/plans/2026-12-15-malla-de-cambios.md`).
+> Every requirement was implemented, validated visually in the iOS simulator
+> against production, and deployed. Source of truth for scope is the plan;
+> this module is the normative SRS record.
+
+### Player level & category (A-items)
+
+- **F-0107 · Mandatory Level + Category at Registration:** the sign-up form
+  requires Nivel (skill level) and Categoría, sourced from the API catalogs
+  (`/skill-levels/`, `/categories/`). A failed catalog fetch is a **visible**
+  error with retry and blocks submission — the form never registers without
+  them and never auto-selects a level. (A6)
+- **F-0108 · Profile Shows Chosen Level/Category:** the profile screen shows
+  exactly the Nivel and Categoría the user chose at sign-up (e.g. "Intermedio /
+  Segunda"), read from `GET /auth/me/`. (A2)
+- **F-0109 · Strict Level Match for Event Join:** when an event sets
+  `required_skill_level`, the player's level must match **exactly**
+  (`SkillLevel.order` equality). Both lower and higher levels are refused
+  (`LevelMismatchError`); an event without a required level does not restrict.
+  Category must be among the event's categories. No auto-upgrade is ever
+  performed. (A4 — code: `apps/events/services.validate_player_eligibility`)
+- **F-0110 · Level/Category Change Request:** from the profile, a user may
+  request a level/category change with a free-text reason (emoji picker
+  enabled, B10), max 500 chars with live counter. Requests are stored and
+  visible in the admin panel; approval is an admin action. (A3)
+
+### Events, bookings & UI (B/C/G-items)
+
+- **F-0111 · Event Card Eligibility Chips (B13):** every event card shows the
+  Nivel and Categoría chips derived from `required_skill_level_name` and
+  `categories` (server-computed; an event with unrestricted level shows no
+  forced data — no fabricated values).
+- **F-0112 · Event Unjoin Action (B14):** a signed-up user sees
+  "YA NO ME APUNTO" on the event detail and can withdraw the inscription.
+- **F-0113 · Category Required on Join (B2):** when the event has categories,
+  choosing one is mandatory at join time (`_validate_category_choice`).
+- **F-0114 · Booking Price Breakdown (C13):** the wizard's price breakdown
+  wraps to the container width and is never truncated (per-court / per-person
+  tariffs).
+- **F-0115 · Users per Channel (C10) & Canal Badge (C12):** the admin
+  dashboard reports users grouped per notification channel, and records carry
+  a visible canal badge.
+
+### Notifications (F-items)
+
+- **F-0116 · Admin Cancellation Alert (F10):** an admin-issued booking
+  cancellation pushes an alert to the affected user (local + push payload).
+
+### Home & branding (G-items)
+
+- **F-0117 · Hero CTA + Big Button Coexist (G1):** the hero greeting banner is
+  one tappable CTA with its "RESERVA AHORA" pill **and** the standalone big
+  "RESERVA AHORA" button remains below. The hero is an addition, never a
+  replacement (operator's "SOLO AÑADE" rule).
+
+### Club photo gallery (J-items)
+
+- **F-0118 · Fotos del Club Slider (J1/J2):** the home gallery reuses the
+  `PromoBanner` admin entity as a photo-only 16:9 slider (no title overlay);
+  descriptions live in `subtitle_i18n`. Content is 100% admin-driven.
+- **F-0119 · Full-Screen Photo Viewer (J3):** tapping a photo opens a
+  full-screen viewer (swipe/next-prev).
+- **F-0120 · Gallery Admin Management (J5):** the admin panel manages gallery
+  photos as banner entries.
+
+### Hardcoding ban (I-principle) & mobile quality (B10, I-items)
+
+- **F-0121 · Zero Hardcoded Business Values:** every business value displayed
+  by the mobile app comes from the Admin/API (`config.time_groups`, tariffs,
+  banners, catalogs). Code contains no business constants; deviations fail
+  loudly on contract violations. (I1–I11; enforced by review and
+  `test/malla_widgets_test.dart`.)
+- **F-0122 · Emoji Picker (B10):** free-text fields get an emoji button opening
+  a palette of bundled Twemoji artwork (CC-BY 4.0, `THIRD_PARTY_NOTICES.md`);
+  insertion writes the real emoji character, rendered with the device's native
+  color-emoji font.
+
+### Release (iOS / Android)
+
+- **F-0123 · Android APK via Landing:** release APK is published on the club
+  landing (no Play Store).
+- **F-0124 · iOS App Store Release:** IPA uploaded to App Store Connect with
+  store locale mapping `es-ES → es-MX`, version/build tracked in
+  `mobile/tool/release_ipa.sh`.
+
+---
+
 ## Cross-cutting Rules (apply to all modules)
 
 | Rule | Detail |

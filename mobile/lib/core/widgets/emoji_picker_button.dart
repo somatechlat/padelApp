@@ -24,6 +24,12 @@ String _assetName(String emoji) => emoji
 /// palette and inserts the picked emoji at the cursor position — the app has
 /// no event-creation forms of its own, so this is wired where users type
 /// descriptive text (the level/category change-request reason).
+///
+/// The palette shows bundled Twemoji artwork (CC-BY 4.0, see
+/// THIRD_PARTY_NOTICES.md) so it displays in color even where the platform
+/// cannot draw color emoji (the iOS 26.3 simulator runtime ships a broken
+/// AppleColorEmoji — flutter/flutter#183828). The inserted character is the
+/// real emoji, rendered with the device's native color-emoji font.
 class EmojiPickerButton extends StatelessWidget {
   const EmojiPickerButton({
     super.key,

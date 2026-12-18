@@ -177,3 +177,12 @@ Flutter (iOS + Android)  ──HTTP──►  Nginx :+3  ──►  Django backe
 
 - Flutter never runs inside Docker (except the optional `flutter` toolchain service under profile `tools`).
 - Backend/worker/beat/db/redis/nginx are always one compose project per env.
+
+---
+
+## Delivery History
+
+Deployment and release records (which build went where, when, with what
+evidence) are kept under ISO document control in
+`docs/srs/09-delivery-verification-record.md`. Chronological engineering
+entries live in `docs/plans/a2a/LEDGER.md`.

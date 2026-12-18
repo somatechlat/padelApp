@@ -71,8 +71,10 @@ class Event(models.Model):
     categories = models.ManyToManyField(
         "events.Category", blank=True, related_name="events"
     )
-    # A4: requisito de nivel del evento. Vacio = cualquier nivel. El nivel del
-    # jugador debe ser igual o mayor (SkillLevel.order) para inscribirse.
+    # A4: requisito de nivel del evento. Vacio = cualquier nivel. Cuando el
+    # evento exige nivel, el del jugador debe coincidir EXACTAMENTE con el
+    # exigido (se niega nivel mas bajo Y mas alto): ver
+    # events.services.validate_player_eligibility.
     required_skill_level = models.ForeignKey(
         "users.SkillLevel",
         null=True,
