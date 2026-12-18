@@ -20,7 +20,7 @@ Origen: revisión completa del código (API Django + admin panel + app Flutter) 
 | A1 | Catálogo de **Categorías** administrable y **compartido por torneos y ligas** | CRUD en admin (nombre, activo/inactivo). Mismo catálogo para ambos tipos | API+ADM | 🟠 |
 | A2 | El perfil del usuario en la app muestra su **NIVEL y CATEGORÍA** | `User.skill_level` ya existe; añadir `User.category` (FK al catálogo) | API+APP | 🟠 |
 | A3 | Botón en el perfil para **solicitar cambio** de nivel/categoría: el usuario escribe una **razón** y llega al admin | Modelo `ChangeRequest` (usuario, motivo, estado), pantalla en app, fila en admin para aprobar/rechazar + notificación | API+ADM+APP | 🟠 |
-| A4 | Al inscribirse validar **nivel y categoría del jugador**, **solo en torneos y ligas** (quedadas no validan). Si **no coincide** con el evento: **negar la inscripción** con un mensaje claro —“no puedes inscribirte en este torneo/liga con tu nivel/categoría actual”— y orientarle: **“si crees que es un error o necesitas un upgrade de nivel o categoría, contacta al administrador”**, con acceso directo a la solicitud de cambio (A3). **Nunca auto-upgrade**: solo el admin cambia el nivel/categoría | Backend devuelve error claro (p. ej. `level_mismatch`) y la app lo muestra con botón “Solicitar cambio de nivel/categoría” (flujo A3). Regla: se permite si la categoría del jugador está entre las categorías del evento y su nivel cumple el requisito del evento | API+APP | 🟠 |
+| A4 | Al inscribirse en un **TORNEO / LIGA / QUEDADA** validar el **NIVEL del jugador** contra el `required_skill_level` del evento. **COINCIDENCIA ESTRICTA del nivel**: si el nivel del jugador **no coincide** con el exigido por el evento se **NIEGA la inscripción**, tanto si su nivel es **más bajo** (p. ej. nivel 2 en evento de nivel 4) como si es **más alto** (nivel 4 en evento de nivel 2). El admin decide **qué eventos exigen nivel** (campo `required_skill_level`, editable en admin); un evento sin nivel exigido no bloquea. Mensaje de negación: **“No puedes inscribirte en este torneo/liga/queda”** y, dentro del mismo aviso, orientarle: **“Si crees que esto es un error, puedes pedir una modificación de tu nivel y demás en la parte administrativa”**, con un **BOTÓN** que abre la solicitud de cambio (A3). **Nunca auto-upgrade**: solo el admin cambia el nivel/categoría | Backend valida el nivel y devuelve error claro `level_mismatch` cuando **no coincide** (más bajo o más alto). La app muestra el aviso “No puedes inscribirte en este torneo/liga/queda” + “Si crees que es un error, pide una modificación de tu nivel en la parte administrativa” **con botón** “Solicitar cambio de nivel/categoría” (flujo A3). El campo `required_skill_level` del evento (editable en admin) activa la validación | API+APP | 🟠 |
 | A5 | Admin users: columnas de datos con **NIVEL y CATEGORÍA** visibles y **editables** como los demás campos (⚠ revierte la petición anterior de “quitar la columna CATEGORÍA”) | `UsersAdminView` + plantilla | ADM | 🟡 |
 | A6 | **Enrollment (registro de cuenta) en la app: pedir CATEGORÍA y NIVEL** | El nivel ya se pide hoy (`/auth/skill-levels/`); añadir el selector de **categoría** del catálogo compartido (A1) en `register_screen.dart` + `RegisterView` | APP+API | 🟠 |
 
@@ -177,6 +177,24 @@ al tocar abre el **detalle de la noticia** (imagen, título, cuerpo completo, fe
 `price`/`per_person`) ✔ · datos del club desde `/api/club/` ✔ · banners desde `/api/banners/` ✔ ·
 el fallback `127.0.0.1:28002` solo en debug (en release lanza error) ✔ · colores de marca y textos
 i18n (no son configuración de negocio) ✔.
+
+## J. Galería de fotos del club (NUEVO — reutilizando BANNERS)
+
+> **Decisión: reutilizar el sistema de BANNERS (`PromoBanner`) como galería**, no crear un
+> módulo de cero. `PromoBanner` ya tiene `image` + `subtitle_i18n` (la descripción de la
+> foto) + admin + API `/banners/` + carrusel en home. Solo se **transforma** esa sección.
+> El slider lleva **solo las fotos, SIN título** (igual que el slider de eventos); en el
+> admin se pone la **descripción de la foto**. Al pulsar una foto se ve **a pantalla
+> completa** y se **navega** entre fotos.
+
+| # | Requisito | Detalle de implementación | Ámbito | Prio |
+|---|---|---|---|---|
+| J1 | **Transformar la sección de BANNERS en Galería de Fotos** (reutilizar `PromoBanner`, no rehacer) | Renombrar/reusar modelo+API `/banners/`+admin como galería; `subtitle_i18n` = descripción de la foto | API+ADM+APP | 🟠 |
+| J2 | **Slider solo con las fotos, SIN título** (igual que el slider de eventos) | `BannerCarousel`/`feed_slider`: mostrar solo `image`, sin overlay de título | APP | 🟠 |
+| J3 | **Visor a pantalla completa**: al pulsar una foto se abre completa y se **navega** (siguiente/anterior) | PageView + zoom sobre las fotos de `/banners/` | APP | 🟠 |
+| J4 | **Punto de entrada**: enlace/botón **“Galería de Fotos de Andes Padel Club”** bajo el botón azul “Reservar cancha” (tras WhatsApp) en la sección del club | `club_section.dart`: CTA bajo `_BookCourtButton` que abre la galería | APP | 🟠 |
+| J5 | **Admin**: descripción de la foto (etc.) — reutilizar el admin de `PromoBanner` (campo `subtitle_i18n`) | Sin admin nuevo; se reusa la gestión de banners existente | ADM | 🟠 |
+| J6 | *(opcional)* Subida de fotos por usuarios (si se quiere además del admin) | Extender con `POST /gallery/`; hoy con el admin de banners ya hay galería | API+APP | 🟡 |
 
 ## iOS / Store
 

@@ -230,7 +230,40 @@ class _ClubContactList extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             _WhatsAppButton(onOpen: () => onOpen(whatsappUrl), l10n: l10n),
           ],
+          // Brand-blue booking CTA — always present, directly under the
+          // contact block (right after the WhatsApp button).
+          const SizedBox(height: AppSpacing.md),
+          _BookCourtButton(l10n: l10n),
         ],
+      ),
+    );
+  }
+}
+
+/// Blue primary CTA that opens the booking wizard. Shown at the bottom of the
+/// club-info card, immediately after the WhatsApp button.
+class _BookCourtButton extends StatelessWidget {
+  const _BookCourtButton({required this.l10n});
+
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: FilledButton.icon(
+        onPressed: () => Navigator.of(context).pushNamed('/bookings/new'),
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.brand,
+          foregroundColor: Colors.white,
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radius),
+          ),
+        ),
+        icon: const Icon(Icons.sports_tennis, size: 22),
+        label: Text(l10n.bookCourt, maxLines: 1),
       ),
     );
   }
