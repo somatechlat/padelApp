@@ -41,7 +41,7 @@ operator's "SOLO AÑADE" rule (e.g. F-0117: hero CTA and big button coexist).
 | Android APK | Club landing `padelapp.apk` (no Play Store, per F-0123) | 1.2.0 | MINOR (M18 features) | ✅ Published | 2026-12 |
 | iOS app | App Store Connect (F-0124) | 1.2.0 (build 16) | MINOR (M18 features) | ✅ **READY_FOR_DISTRIBUTION** — live on the App Store since 2026-12-18T20:27Z (submission `c7235ad1` COMPLETE) | 2026-12-18 |
 | Mobile source | Git `main` | commits through `cb2fcd6` | — | ✅ Pushed | 2026-12-18 |
-| Next release (reserved) | — | **1.2.1** | PATCH (polish only: Twemoji palette + store metadata fix LIM-04) | Planned | — |
+| Next release (reserved) | — | **1.3.0** | MINOR (next feature set) + **LIM-04 metadata fix** (card-payment and pt/ca claims removed, both locales) + optional Twemoji palette polish | Planned (operator decision 2026-12-18) | — |
 
 ## 9.5 Verification Evidence (iOS simulator vs production)
 
@@ -74,7 +74,7 @@ Automated results at release time:
 | LIM-01 | Color emoji render as tofu **in the iOS 26.3/26.3.1 simulator runtime** (broken `AppleColorEmoji` — Apple defect, [flutter/flutter#183828](https://github.com/flutter/flutter/issues/183828)). | Accepted. Simulator-only; real devices render emoji natively. Mitigation: emoji picker displays bundled Twemoji artwork (F-0122, CC-BY 4.0 in `THIRD_PARTY_NOTICES.md`). Runtime upgrade blocked on macOS update (out of scope per operator). |
 | LIM-02 | Real push delivery (APNs/FCM) not exercisable in the simulator (no APNs token). | Accepted. Push payloads verified server-side; on-device validation pending review/production usage. |
 | LIM-03 | iOS release pending Apple review. | **Closed.** Apple approved and released 1.2.0 on 2026-12-18 (submission `COMPLETE`, `READY_FOR_DISTRIBUTION`). |
-| LIM-04 | The live App Store listing (es-MX **and** en-US descriptions) claims "pagos con tarjeta" (card payments — removed from scope, transfer + cash only) and "portugués y catalán" languages (dropped, Spanish + English only). | Open. Metadata of a live version is locked by Apple (API 409 STATE_ERROR). Fix rides the next version **1.2.1** metadata (both locales corrected). |
+| LIM-04 | The live App Store listing (es-MX **and** en-US descriptions) claims "pagos con tarjeta" (card payments — removed from scope, transfer + cash only) and "portugués y catalán" languages (dropped, Spanish + English only). | **Deferred by operator decision (2026-12-18):** fix rides the next feature release (1.3.0) metadata, both locales. Live metadata is locked by Apple (API 409 STATE_ERROR), so it cannot be fixed on 1.2.0. Resolved text ready: "transferencia bancaria o en efectivo en el club" + "español e inglés". |
 
 ## 9.7 Conformance Statement
 

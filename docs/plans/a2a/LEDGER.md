@@ -101,3 +101,9 @@ Log every commit that touches a claimed path. Never delete or edit entries.
   (dropped in ae485da). Live metadata is locked (API 409 STATE_ERROR); fix
   rides the reserved 1.2.1 PATCH (metadata + Twemoji palette).
 - docs(srs): 09 record updated — LIM-03 closed, LIM-04 opened.
+
+## 2026-12-18 lim04-deferred — operator decision
+
+- Operator decided to DEFER the store-metadata fix (LIM-04) to the next
+  feature release (1.3.0): corrected descriptions (transfer + cash only,
+  es/en only) ride that version's metadata. LIM-04 stays open until then.

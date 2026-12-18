@@ -73,8 +73,8 @@ the same rule. `1.2.1` is reserved for the next fixes/polish-only release.
 |---------|----------|-----------|---------------|
 | 1.0.0 | 10–13 | — (initial) | First release (rejected 90186/90062, trains fixed) |
 | 1.1.0 | 14–15 | MINOR | Fixes + features (auth hardening, i18n, payment progress) |
-| 1.2.0 | 16 | MINOR | M18 change-set (December malla) |
-| 1.2.1 | — | PATCH | Reserved: Twemoji palette polish, fixes only |
+| 1.2.0 | 16 | MINOR | M18 change-set (December malla) — **live on the App Store since 2026-12-18** |
+| 1.3.0 | — | MINOR | Reserved: next feature set + LIM-04 store-metadata fix (operator decision 2026-12-18) + optional Twemoji palette polish |
 
 ## 10.5 Enforcement
 
