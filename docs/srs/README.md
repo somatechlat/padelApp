@@ -2,7 +2,7 @@
 
 **Project:** Andes Pádel — Padel Court Reservation & Management System
 **Client:** Andes Pádel (Quito, Ecuador)
-**Version:** 1.3
+**Version:** 1.4
 **Status:** Approved — v1 baseline in production
 **Date:** 2026-12-18
 **Standards:** ISO/IEC/IEEE 29148:2018 · ISO/IEC 25010:2011 · ISO/IEC 27001:2022 · ISO 9001:2015 · GDPR (EU) 2016/679
@@ -36,6 +36,7 @@ The scope defined here is the *complete contract* for implementation, derived fr
 | 07 | `07-traceability-matrix.md` | F-xxx ↔ Module ↔ ISO 25010 ↔ ISO 27001 ↔ Test case |
 | 08 | `08-verification-matrix.md` | Verification method and acceptance criteria per requirement |
 | 09 | `09-delivery-verification-record.md` | Delivery record: deployments, visual validation evidence, test results, known limitations |
+| 10 | `10-versioning-release-policy.md` | **Normative** SemVer release policy (PATCH/MINOR/MAJOR), build-number rules, automated release guards |
 
 ---
 

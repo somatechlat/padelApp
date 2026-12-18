@@ -79,3 +79,14 @@ Log every commit that touches a claimed path. Never delete or edit entries.
 - audit: code comments verified against code — events/models.py A4 comment
   corrected (exact match, not >=); emoji picker provenance documented.
 - verify: flutter analyze clean, flutter test 70/70, py_compile on edited model.
+
+## 2026-12-18 versioning-policy — SemVer codified (operator order)
+
+- docs(srs): SRS-PADEL-001 v1.4 — new normative doc 10-versioning-release-policy:
+  PATCH = fixes only, MINOR = features, MAJOR = breaking + operator approval;
+  build numbers monotonic; single pubspec version source; worked example
+  (why 1.2.0 and not 1.1.1) + release history table. 09 record now logs bump
+  type per delivery; DEPLOYMENTS.md + pubspec.yaml point at the policy.
+- enforce: release_ipa.sh guards — G1 fatal on MAJOR unless ALLOW_MAJOR_BUMP=1
+  + MAJOR_BUMP_REASON; G2 warns on PATCH bumps containing feat: commits;
+  INVALID (non-increasing) fatal. bash -n clean, classifier tested.

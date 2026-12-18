@@ -3,6 +3,12 @@
 # what needs bumping -> build IPA -> upload to TestFlight -> (optionally) submit
 # for review.
 #
+# VERSION POLICY (normative — docs/srs/10-versioning-release-policy.md):
+#   PATCH  = fixes/polish ONLY (no new user-visible functionality)
+#   MINOR  = new features, backward compatible
+#   MAJOR  = breaking changes — requires ALLOW_MAJOR_BUMP=1 and
+#            MAJOR_BUMP_REASON='why' (operator approval), see guard G1 below.
+#
 # Usage:
 #   ASC_USER='info@loyallia.com' ASC_PASSWORD='xxxx-xxxx-xxxx-xxxx' ./tool/release_ipa.sh
 #   ASC_SUBMIT=1 ...   # also create the train, attach the build and submit
@@ -95,6 +101,56 @@ else:
 PY
 )
 [ "$name" = "$(echo "$current" | cut -d' ' -f1)" ] || echo "==> Marketing version auto-bumped to ${name} (previous train is closed)"
+
+# --- version policy guards (docs/srs/10-versioning-release-policy.md) --------
+# Classify the bump against the highest version already released and enforce
+# the policy: MAJOR bumps need explicit operator approval; PATCH bumps must not
+# carry features.
+bump_type=$(python3 - "$name" $released <<'PY'
+import sys
+def tup(v):
+    return tuple(int(x) for x in v.split('.'))
+cur = tup(sys.argv[1])
+old = max((tup(v) for v in sys.argv[2:] if v), default=(0, 0, 0))
+if cur <= old:
+    print('INVALID')
+elif cur[0] != old[0]:
+    print('MAJOR')
+elif cur[1] != old[1]:
+    print('MINOR')
+else:
+    print('PATCH')
+PY
+)
+max_released=$(python3 -c "
+import sys
+vs = [tuple(int(x) for x in v.split('.')) for v in sys.argv[1:] if v]
+print('.'.join(map(str, max(vs))) if vs else '0.0.0')
+" $released)
+case "$bump_type" in
+  INVALID)
+    echo "ERROR: version ${name} is not higher than released ${max_released}." >&2
+    exit 1
+    ;;
+  MAJOR)
+    if [ "${ALLOW_MAJOR_BUMP:-0}" != "1" ] || [ -z "${MAJOR_BUMP_REASON:-}" ]; then
+      echo "ERROR: ${name} is a MAJOR bump over released ${max_released}." >&2
+      echo "       MAJOR = breaking changes only (policy SRS-PADEL-001-10 §10.4)." >&2
+      echo "       If this is truly a breaking release, rerun with:" >&2
+      echo "         ALLOW_MAJOR_BUMP=1 MAJOR_BUMP_REASON='<why it breaks>'" >&2
+      exit 1
+    fi
+    echo "==> MAJOR bump ${name} approved by operator: ${MAJOR_BUMP_REASON}"
+    ;;
+  PATCH)
+    feat_count=$(git log --oneline --grep='^feat' --since="$(git log -1 --format=%cI -G'^version:' -- pubspec.yaml)" -- . 2>/dev/null | wc -l | tr -d ' ')
+    if [ "${feat_count:-0}" -gt 0 ]; then
+      echo "WARNING: ${name} is a PATCH bump but ${feat_count} 'feat:' commit(s) exist since the" >&2
+      echo "         last version change. Features ship as MINOR (policy SRS-PADEL-001-10 §10.4.1)." >&2
+      echo "         Review the commit list; bump MINOR instead if it includes features." >&2
+    fi
+    ;;
+esac
 
 # --- pre-flight 2: the build number must be unused and strictly increasing ---
 maxbuild=$(asc_get "/v1/builds?filter[app]=$ASC_APP_ID&sort=-version&limit=1" | python3 -c "

@@ -2,6 +2,11 @@ name: padel_app
 description: "Andes Padel — reservas de canchas, torneos y eventos."
 publish_to: 'none'
 
+# Single version source for iOS + Android (X.Y.Z + monotonic build number).
+# Bump rules are NORMATIVE: docs/srs/10-versioning-release-policy.md
+#   PATCH = fixes/polish only · MINOR = features · MAJOR = breaking (approved).
+# The release script (tool/release_ipa.sh) enforces this and auto-increments
+# the build number; never edit it by hand below a released value.
 version: 1.2.0+16
 
 environment:

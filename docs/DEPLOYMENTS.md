@@ -185,4 +185,6 @@ Flutter (iOS + Android)  ──HTTP──►  Nginx :+3  ──►  Django backe
 Deployment and release records (which build went where, when, with what
 evidence) are kept under ISO document control in
 `docs/srs/09-delivery-verification-record.md`. Chronological engineering
-entries live in `docs/plans/a2a/LEDGER.md`.
+entries live in `docs/plans/a2a/LEDGER.md`. Version bumps (PATCH/MINOR/MAJOR)
+follow the normative policy `docs/srs/10-versioning-release-policy.md`, enforced
+by `mobile/tool/release_ipa.sh`.

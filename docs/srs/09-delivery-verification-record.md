@@ -31,13 +31,17 @@ operator's "SOLO AÑADE" rule (e.g. F-0117: hero CTA and big button coexist).
 
 ## 9.4 Delivery Items
 
-| Item | Target | Version / Build | Status | Date |
-|------|--------|-----------------|--------|------|
-| Backend (Django + DRF) | Production `140.82.15.48` (`/opt/padelapp`, compose `andespadel-prod`) | `main` @ release train | ✅ Deployed & live | 2026-12 |
-| Admin panel | Same deployment | same | ✅ Live | 2026-12 |
-| Android APK | Club landing `padelapp.apk` (no Play Store, per F-0123) | 1.2.0 | ✅ Published | 2026-12 |
-| iOS app | App Store Connect (F-0124) | 1.2.0 (build 16) | ⏳ WAITING_FOR_REVIEW (submission `c7235ad1-eb5c-4d86-b39b-138ef0d42edb`, 2026-12-18) | 2026-12-18 |
-| Mobile source | Git `main` | commits through `cb2fcd6` | ✅ Pushed | 2026-12-18 |
+> Version bumps follow the normative policy `10-versioning-release-policy.md`
+> (PATCH = fixes only · MINOR = features · MAJOR = breaking, operator-approved).
+
+| Item | Target | Version / Build | Bump | Status | Date |
+|------|--------|-----------------|------|--------|------|
+| Backend (Django + DRF) | Production `140.82.15.48` (`/opt/padelapp`, compose `andespadel-prod`) | `main` @ release train | — | ✅ Deployed & live | 2026-12 |
+| Admin panel | Same deployment | same | — | ✅ Live | 2026-12 |
+| Android APK | Club landing `padelapp.apk` (no Play Store, per F-0123) | 1.2.0 | MINOR (M18 features) | ✅ Published | 2026-12 |
+| iOS app | App Store Connect (F-0124) | 1.2.0 (build 16) | MINOR (M18 features) | ⏳ WAITING_FOR_REVIEW (submission `c7235ad1-eb5c-4d86-b39b-138ef0d42edb`, 2026-12-18) | 2026-12-18 |
+| Mobile source | Git `main` | commits through `cb2fcd6` | — | ✅ Pushed | 2026-12-18 |
+| Next release (reserved) | — | **1.2.1** | PATCH (polish only: Twemoji palette) | Planned | — |
 
 ## 9.5 Verification Evidence (iOS simulator vs production)
 
