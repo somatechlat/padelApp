@@ -54,8 +54,9 @@ class LevelMismatchError(Exception):
 
     code = "level_mismatch"
     default_message = _(
-        "no puedes inscribirte con tu nivel/categoría actual; si crees que es "
-        "un error o necesitas un upgrade, contacta al administrador"
+        "No puedes inscribirte en este torneo/liga/queda. Si crees que esto es "
+        "un error, puedes pedir una modificación de tu nivel y demás en la "
+        "parte administrativa"
     )
 
     def __init__(self, message=None):
@@ -63,18 +64,21 @@ class LevelMismatchError(Exception):
 
 
 def validate_player_eligibility(user, categories, required_skill_level):
-    """A4 — solo torneos y ligas. Quedadas nunca validan.
+    """A4 — COINCIDENCIA ESTRICTA del nivel del jugador.
 
-    Se permite si la categoria del jugador esta entre las categorias del
-    evento y su nivel cumple el requisito del evento (``SkillLevel.order``:
-    el nivel del jugador debe ser igual o superior al requerido).
+    El admin decide que eventos exigen nivel (``required_skill_level``); un
+    evento sin nivel exigido no bloquea. Cuando el evento exige nivel, el nivel
+    del jugador debe **coincidir exactamente** con el exigido: se NIEGA la
+    inscripcion si es mas bajo (nivel 2 en evento de nivel 4) y tambien si es
+    mas alto (nivel 4 en evento de nivel 2). La categoria del jugador debe
+    estar entre las categorias del evento.
     """
     category_ids = {category.id for category in categories}
     if category_ids and user.category_id not in category_ids:
         raise LevelMismatchError()
     if required_skill_level is not None:
         player_level = user.skill_level
-        if player_level is None or player_level.order < required_skill_level.order:
+        if player_level is None or player_level.order != required_skill_level.order:
             raise LevelMismatchError()
 
 
@@ -112,8 +116,9 @@ class EventService:
             raise FullError(_("El evento esta completo"))
         event_categories = list(event.categories.all())
         _validate_category_choice(category, event_categories)
-        # A4: solo torneos y ligas validan nivel/categoria del jugador.
-        if event.event_type in (Event.Category.TORNEO, Event.Category.LIGA):
+        # A4: el CAMPO del admin decide — si el evento exige nivel/categoria
+        # (torneo, liga O quedada), el jugador debe coincidir exactamente.
+        if event_categories or event.required_skill_level is not None:
             validate_player_eligibility(
                 user, event_categories, event.required_skill_level
             )

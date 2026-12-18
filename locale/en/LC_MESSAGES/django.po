@@ -122,9 +122,13 @@ msgstr "You must request a level or category change"
 
 #: apps/events/services.py:49
 msgid ""
-"no puedes inscribirte con tu nivel/categoría actual; si crees que es un "
-"error o necesitas un upgrade, contacta al administrador"
-msgstr "you cannot register with your current level/category; if you think this is a mistake or you need an upgrade, contact the administrator"
+"No puedes inscribirte en este torneo/liga/queda. Si crees que esto es un "
+"error, puedes pedir una modificación de tu nivel y demás en la parte "
+"administrativa"
+msgstr ""
+"You cannot sign up for this tournament/league/match. If you believe this is "
+"a mistake, you can request a change to your level and more from the admin "
+"area"
 
 #: apps/events/services.py:77 apps/events/services.py:185
 msgid "Debes elegir una categoria para inscribirte"
@@ -408,6 +412,16 @@ msgstr "New booking"
 msgid ""
 "Nueva reserva de {user}: {court} el {date} a las {time} ({duration} min)."
 msgstr "New booking by {user}: {court} on {date} at {time} ({duration} min)."
+
+#: apps/notifications/services.py:155
+msgid "Reserva cancelada"
+msgstr "Booking cancelled"
+
+#: apps/notifications/services.py:156
+#, python-brace-format
+msgid ""
+"Reserva de {user} cancelada: {court} el {date} a las {time} (#{booking_id})."
+msgstr "Booking by {user} cancelled: {court} on {date} at {time} (#{booking_id})."
 
 #: apps/notifications/services.py:155
 msgid "Reserva pago en el establecimiento"

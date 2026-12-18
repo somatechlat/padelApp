@@ -336,6 +336,13 @@ class _EventsScreenState extends State<EventsScreen> {
         final isFull = e['is_full'] == true;
         final attendees = (e['attendee_count'] as num?)?.toInt() ?? 0;
         final capacity = (e['capacity'] as num?)?.toInt() ?? 0;
+        // B13: the level + category the event REQUIRES, shown under "jugadores".
+        final levelName =
+            ((e['required_skill_level_name'] as String?) ?? '').trim();
+        final catNames = eventCategories(e)
+            .map((c) => '${c['name'] ?? ''}'.trim())
+            .where((n) => n.isNotEmpty)
+            .join(', ');
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: Card(
@@ -388,16 +395,63 @@ class _EventsScreenState extends State<EventsScreen> {
                         : '${l10n.matchPlayers}: $attendees',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
+                  // B13: NIVEL y CATEGORÍA del torneo/liga, justo debajo de
+                  // "jugadores" — el jugador ve el requisito antes de apuntarse.
+                  if (levelName.isNotEmpty || catNames.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Wrap(
+                        spacing: AppSpacing.md,
+                        runSpacing: 4,
+                        children: [
+                          if (levelName.isNotEmpty)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.military_tech_outlined,
+                                    size: 14,
+                                    color:
+                                        Theme.of(context).colorScheme.primary),
+                                const SizedBox(width: 4),
+                                Text('${l10n.levelLabel}: $levelName',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                            fontWeight: FontWeight.w700)),
+                              ],
+                            ),
+                          if (catNames.isNotEmpty)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.emoji_events_outlined,
+                                    size: 14,
+                                    color:
+                                        Theme.of(context).colorScheme.primary),
+                                const SizedBox(width: 4),
+                                Text('${l10n.categoryLabel}: $catNames',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                            fontWeight: FontWeight.w700)),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
                   if (allowReg) ...[
                     const SizedBox(height: AppSpacing.sm),
                     Row(
                       children: [
                         Expanded(
                           child: joined
+                              // B14: "YA NO ME APUNTO" — cancels the signup.
                               ? OutlinedButton.icon(
                                   onPressed: () => _leaveEvent(e),
-                                  icon: const Icon(Icons.check_circle_outline),
-                                  label: Text(l10n.eventGoing),
+                                  icon: const Icon(Icons.logout),
+                                  label: Text(l10n.leaveEvent),
                                 )
                               : FilledButton.icon(
                                   onPressed:

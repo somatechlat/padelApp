@@ -251,7 +251,7 @@
                 <div style="font-size: 11px; color: var(--text-primary); margin-top: 2px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
                   {{ b.display_name|truncatechars:18 }}
                   {% if b.paid %}<span class="badge badge-captured" style="font-size: 9px; padding: 1px 5px;">PAGADO</span>{% endif %}
-                  <span style="font-size: 9px; color: var(--text-muted);">{{ b.channel_display }}</span>
+                  <span class="badge" style="font-size: 9px; padding: 1px 5px; background: var(--accent-soft, #eceff8); color: var(--accent, #4b5bd6); text-transform: uppercase;">CANAL · {{ b.channel_display|default:"—" }}</span>
                   {% if b.status == 'confirmed' or b.status == 'pending_payment' %}
                   <form method="post" style="margin: 0;" onsubmit="return confirm('Cancelar reserva de {{ b.display_name|escapejs }}?');">
                     {% csrf_token %}

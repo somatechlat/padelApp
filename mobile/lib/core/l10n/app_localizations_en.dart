@@ -945,7 +945,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get levelMismatchMessage =>
-      'You cannot sign up with your current level or category. If you think this is a mistake or you need an upgrade, contact the administrator.';
+      'If you believe this is a mistake, you can request a change to your level and more from the admin area.';
 
   @override
   String get acceptPolicies => 'I accept the cancellation policy';
@@ -1031,4 +1031,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get feedLoadError => 'Events and news could not be loaded.';
+
+  @override
+  String get levelMismatchTitle =>
+      'You cannot sign up for this tournament/league/match';
+
+  @override
+  String get leaveEvent => 'Count me out';
+
+  @override
+  String get openLink => 'Open link';
 }

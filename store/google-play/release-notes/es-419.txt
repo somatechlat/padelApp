@@ -1,9 +1,8 @@
 Novedades:
 
-• Precio transparente: el desglose por franja horaria y día se muestra al reservar
-• Inicio renovado: un solo carrusel con eventos, torneos, ligas y noticias
-• Elige tu nivel y categoría al registrarte; solicita cambios desde tu perfil
-• "Recordarme": tu sesión se mantiene hasta que cierres sesión
-• Notificaciones del sistema y centro de notificaciones con opción de borrar
-• Cupos restantes y aviso de AGOTADO en cada actividad
-• Mejoras de estabilidad y correcciones
+• "Fotos del Club": nueva galería en inicio con visor a pantalla completa y navegación entre fotos
+• Nivel y categoría visibles en cada torneo y liga antes de apuntarte
+• "Ya no me apunto": cancela tu inscripción a una actividad desde la propia tarjeta
+• Aviso claro cuando tu nivel no permite inscribirte, con acceso directo a solicitar el cambio
+• Desglose del cobro por franja horaria más claro y legible al reservar
+• Mejoras de rendimiento en "Mis reservas" y correcciones de interfaz

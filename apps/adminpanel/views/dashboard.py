@@ -109,6 +109,12 @@ class DashboardView(StaffRequiredMixin, TemplateView):
         ctx["channel_counts"] = ReportService.bookings_by_channel(
             Booking.objects.filter(date=today)
         )
+        # C10b: historical totals + DISTINCT USERS per channel — how many
+        # customers booked through WhatsApp / phone / counter / app.
+        ctx["channel_totals"] = ReportService.bookings_by_channel(
+            Booking.objects.all()
+        )
+        ctx["channel_users"] = ReportService.users_by_channel(Booking.objects.all())
 
         ctx["alerts"] = {
             "mantenimiento_hoy": MaintenanceWindow.objects.filter(start__date=today).count(),

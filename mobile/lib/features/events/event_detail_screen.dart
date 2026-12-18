@@ -291,10 +291,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     final allowReg = data['allow_registration'] != false;
     final isFull = data['is_full'] == true || data['sold_out'] == true;
     if (joined) {
+      // B14: "YA NO ME APUNTO" — cancels the signup.
       return OutlinedButton.icon(
         onPressed: _leave,
-        icon: const Icon(Icons.check_circle_outline),
-        label: Text(l10n.eventGoing),
+        icon: const Icon(Icons.logout),
+        label: Text(l10n.leaveEvent),
       );
     }
     return FilledButton.icon(

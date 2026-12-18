@@ -169,6 +169,34 @@ class ReportService:
         counts[SIN_CANAL] = queryset.count()
         return counts
 
+    @staticmethod
+    def users_by_channel(queryset):
+        """Distinct users per channel (C10) — "cuántos usuarios reservaron por
+        WhatsApp / Llamada / …". Same channel parsing as ``bookings_by_channel``:
+        a multi-flag booking counts its user in every marked channel and a
+        booking with no recognizable channel lands in ``sin_canal``.
+        """
+        buckets = {key: set() for key in CHANNEL_KEYS}
+        buckets[SIN_CANAL] = set()
+        model = queryset.model
+        try:
+            model._meta.get_field("channel")
+        except Exception:
+            # No channel field at all: everyone is explicitly "sin canal".
+            buckets[SIN_CANAL] = {
+                user_id for user_id in queryset.values_list("user_id", flat=True)
+            }
+            return {key: len(ids) for key, ids in buckets.items()}
+        for value, user_id in queryset.values_list("channel", "user_id"):
+            flags = [part.strip().lower() for part in str(value or "").split(",")]
+            matched = [flag for flag in flags if flag in CHANNEL_KEYS]
+            if matched:
+                for flag in matched:
+                    buckets[flag].add(user_id)
+            else:
+                buckets[SIN_CANAL].add(user_id)
+        return {key: len(ids) for key, ids in buckets.items()}
+
     # --- H3: court usage and time-band peaks ------------------------------
 
     @staticmethod

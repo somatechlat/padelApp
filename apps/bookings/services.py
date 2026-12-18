@@ -266,6 +266,21 @@ class BookingService:
                 "booking_id": booking.id,
             },
         )
+        # F10: the club staff must learn about EVERY cancellation — user,
+        # counter (admin/calendar) or the automatic expiry task — by email,
+        # same as the sales alerts (admins have no app).
+        from apps.notifications.tasks import notify_admins_task
+
+        notify_admins_task.delay(
+            "admin_booking_cancelled",
+            {
+                "user": booking.user.email,
+                "court": booking.court.name,
+                "date": fmt_date(booking.date),
+                "time": fmt_time(booking.start_time),
+                "booking_id": booking.id,
+            },
+        )
         return booking
 
     @staticmethod

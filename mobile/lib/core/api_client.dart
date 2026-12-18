@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -99,7 +100,24 @@ class ApiClient {
             token = null;
           }
           if (token != null && token.isNotEmpty) {
-            options.headers['Authorization'] = 'Bearer $token';
+            // Latency fix for lists like "Mis reservas": when the access
+            // token is about to expire, refresh it BEFORE the call instead of
+            // paying the slow 401 -> refresh -> retry chain. The refresh
+            // endpoint itself must never recurse into this branch.
+            if (_tokenExpiringSoon(token) &&
+                !options.path.contains('/auth/refresh/')) {
+              final refreshed = await _tryRefresh();
+              if (refreshed) {
+                try {
+                  token = await _storage.read(SecureTokenStorage.accessKey);
+                } catch (_) {
+                  token = null;
+                }
+              }
+            }
+            if (token != null && token.isNotEmpty) {
+              options.headers['Authorization'] = 'Bearer $token';
+            }
           }
           handler.next(options);
         },
@@ -142,7 +160,38 @@ class ApiClient {
   /// an expired access token with a live refresh token must keep the session).
   Future<bool> tryRefreshToken() => _tryRefresh();
 
-  Future<bool> _tryRefresh() async {
+  /// One refresh at a time: concurrent callers share the same Future so the
+  /// rotating refresh token is never raced (a second refresh with a
+  /// already-rotated token would log the user out).
+  Future<bool>? _refreshInFlight;
+
+  Future<bool> _tryRefresh() {
+    return _refreshInFlight ??= _doRefresh().whenComplete(() {
+      _refreshInFlight = null;
+    });
+  }
+
+  /// True when the JWT `exp` is within [skew] (or already past). A malformed
+  /// token is not "expiring" here — the request runs and any 401 is handled
+  /// by the normal retry path.
+  bool _tokenExpiringSoon(String token,
+      {Duration skew = const Duration(seconds: 60)}) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return false;
+      final payload =
+          utf8.decode(base64Url.decode(base64Url.normalize(parts[1])));
+      final exp = (jsonDecode(payload) as Map)['exp'];
+      if (exp is! num) return false;
+      final at = DateTime.fromMillisecondsSinceEpoch((exp * 1000).round(),
+          isUtc: true);
+      return !at.isAfter(DateTime.now().toUtc().add(skew));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> _doRefresh() async {
     final refresh = await _storage.read(SecureTokenStorage.refreshKey);
     if (refresh == null || refresh.isEmpty) return false;
     try {

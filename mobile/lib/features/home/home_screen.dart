@@ -17,13 +17,18 @@ import 'widgets/club_section.dart';
 import 'widgets/feed_slider.dart';
 import 'widgets/hero_banner.dart';
 import 'widgets/home_header.dart';
+import 'widgets/reserve_button.dart';
 
 /// Home layout order (do not regress):
 ///   1. LOGO (hero size) + notifications bell
-///   2. Hero greeting banner
-///   3. Events (quedadas) strip + banners (promos)
-///   4. Club info — elegant card (NO court cards on home)
-///   5. One big RESERVA AHORA button
+///   2. Hero greeting banner (tappable CTA with the RESERVA AHORA pill)
+///   3. Unified slider (quedadas, torneos, ligas, eventos, noticias)
+///   4. Club info — elegant card (NO court cards on home) with the blue
+///      "Reservar cancha" CTA right after the WhatsApp button
+///   5. One big RESERVA AHORA button (NEVER remove: the hero is an extra
+///      entry point, not a replacement)
+///   6. "Fotos del Club" gallery slider (photos only, no title) — tapping a
+///      photo opens the full-screen viewer (§ J)
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.onOpenNotifications});
 
@@ -186,19 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              // ── 3. G2: club gallery (banners) directly below the CTA ──
-              if (_banners.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.md, AppSpacing.lg, AppSpacing.md, 0),
-                    child: BannerCarousel(
-                      banners: _banners,
-                      onOpen: _openExternal,
-                    ),
-                  ),
-                ),
-              // ── 4. Unified slider: quedadas, torneos, ligas, eventos, noticias ──
+              // ── 3. Unified slider: quedadas, torneos, ligas, eventos, noticias ──
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
@@ -227,6 +220,28 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
+              // ── 6. One big RESERVA AHORA button (restored — was removed
+              //      without request; keep it, the hero CTA is a second entry) ──
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md, AppSpacing.xl, AppSpacing.md, 0),
+                  child: HomeReserveButton(l10n: l10n, onPressed: _openBooking),
+                ),
+              ),
+              // ── 7. J1/J4: "Fotos del Club" gallery slider (photos only,
+              //      no title) DEBAJO del botón RESERVA AHORA ──
+              if (_banners.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.md, AppSpacing.xl, AppSpacing.md, 0),
+                    child: BannerCarousel(
+                      banners: _banners,
+                      onOpen: _openExternal,
+                    ),
+                  ),
+                ),
               const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),
             ],
           ),

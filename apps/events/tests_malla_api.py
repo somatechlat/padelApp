@@ -21,7 +21,7 @@ from apps.events.services import LevelMismatchError, NewsService, TournamentServ
 
 pytestmark = pytest.mark.django_db
 
-MISMATCH_MSG = "contacta al administrador"
+MISMATCH_MSG = "No puedes inscribirte en este torneo/liga/queda"
 
 
 @pytest.fixture
@@ -87,7 +87,11 @@ def _png(width, height):
 
 
 class TestLevelMismatchRule:
-    """A4: torneos y ligas validan nivel/categoria; nunca auto-upgrade."""
+    """A4: COINCIDENCIA ESTRICTA de nivel; nunca auto-upgrade.
+
+    El admin decide que eventos exigen nivel (``required_skill_level``); el
+    nivel del jugador debe coincidir exactamente — ni mas bajo ni mas alto.
+    """
 
     def test_level_below_required_is_rejected(self, client_auth, levels, cats):
         e = _liga(cats, level=levels["avanzado"])
@@ -97,11 +101,19 @@ class TestLevelMismatchRule:
         assert MISMATCH_MSG in resp.data["detail"]
         assert not EventRegistration.objects.exists()
 
-    def test_level_equal_or_higher_passes(self, client_auth, levels, cats):
+    def test_level_equal_passes(self, client_auth, levels, cats):
         e = _liga(cats, level=levels["intermedio"])
         resp = client_auth.post(f"/api/events/{e.id}/join/", {"category_id": cats["a"].id})
         assert resp.status_code == 200
         assert EventRegistration.objects.filter(event=e, user__email="jugador@test.com").exists()
+
+    def test_level_higher_is_rejected(self, client_auth, levels, cats):
+        """Nivel 4 en evento de nivel 2: TAMBIEN se niega (coincidencia estricta)."""
+        e = _liga(cats, level=levels["principiante"])
+        resp = client_auth.post(f"/api/events/{e.id}/join/", {"category_id": cats["a"].id})
+        assert resp.status_code == 403
+        assert resp.data["code"] == "level_mismatch"
+        assert not EventRegistration.objects.exists()
 
     def test_category_outside_event_is_rejected(self, client_auth, cats):
         e = _liga(cats)
@@ -111,9 +123,10 @@ class TestLevelMismatchRule:
         assert resp.status_code == 403
         assert resp.data["code"] == "level_mismatch"
 
-    def test_quedada_never_validates_level(self, client_auth, levels, cats):
+    def test_quedada_with_required_level_validates(self, client_auth, levels, cats):
+        """A4: el admin decide — una quedada CON nivel exigido TAMBIEN valida."""
         e = Event.objects.create(
-            title="Quedada libre",
+            title="Quedada por nivel",
             description="x",
             event_type=Event.Category.QUEDADA,
             status=Event.Status.PUBLISHED,
@@ -124,6 +137,21 @@ class TestLevelMismatchRule:
         )
         e.categories.set([cats["a"]])
         resp = client_auth.post(f"/api/events/{e.id}/join/", {"category_id": cats["a"].id})
+        assert resp.status_code == 403
+        assert resp.data["code"] == "level_mismatch"
+
+    def test_quedada_without_level_never_blocks(self, client_auth, levels, cats):
+        e = Event.objects.create(
+            title="Quedada libre",
+            description="x",
+            event_type=Event.Category.QUEDADA,
+            status=Event.Status.PUBLISHED,
+            allow_registration=True,
+            start_at=timezone.now() + timedelta(days=1),
+            end_at=timezone.now() + timedelta(days=1, hours=2),
+            required_skill_level=None,
+        )
+        resp = client_auth.post(f"/api/events/{e.id}/join/")
         assert resp.status_code == 200
 
     def test_tournament_register_rejects_level(self, api_client, player, levels, cats):

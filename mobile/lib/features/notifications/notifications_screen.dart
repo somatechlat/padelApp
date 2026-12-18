@@ -163,8 +163,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     });
     _lastSeenCount = _unreadCount;
     _syncBadge();
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(l10n.notificationDeleted)));
+    // Short, floating toast: the "deleted" notice must NOT linger on screen.
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.notificationDeleted),
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   /// F2 delete icon: server first, list second.

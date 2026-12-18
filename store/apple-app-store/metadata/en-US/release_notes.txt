@@ -1,9 +1,8 @@
 What's new:
 
-• Transparent pricing: see the price breakdown by time band and day when booking
-• Redesigned home: one carousel with events, tournaments, leagues and news
-• Choose your level and category at signup; request changes from your profile
-• "Remember me": your session lasts until you log out
-• System notifications and a notification center with delete
-• Spots left and SOLD OUT badge on every activity
-• Stability improvements and fixes
+• "Club Photos": new home gallery with a full-screen viewer and photo navigation
+• Level and category shown on every tournament and league before you sign up
+• "Count me out": cancel your signup right from the card
+• Clear notice when your level does not allow signup, with a direct change request
+• Clearer, more readable price breakdown by time band when booking
+• Performance improvements in "My bookings" and UI fixes

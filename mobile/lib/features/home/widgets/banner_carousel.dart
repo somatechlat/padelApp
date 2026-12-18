@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../../../core/models/banner_item.dart';
 import '../../../core/theme/app_theme.dart';
+import 'photo_viewer.dart';
 
-/// Auto-advancing promo/event banner carousel (16:9).
+/// J1/J2: "Fotos del Club" gallery slider (16:9) — PHOTOS ONLY, no title
+/// overlay (same look as the events slider). Tapping a photo opens the
+/// full-screen viewer where the user navigates between photos (J3).
 class BannerCarousel extends StatefulWidget {
   const BannerCarousel({
     super.key,
@@ -66,12 +69,15 @@ class _BannerCarouselState extends State<BannerCarousel> {
               itemCount: widget.banners.length,
               onPageChanged: (i) => setState(() => _page = i),
               itemBuilder: (context, i) {
-                final banner = widget.banners[i];
+                // J2/J3: photos only — tapping opens the full-screen viewer.
                 return _BannerSlide(
-                  banner: banner,
-                  onTap: banner.hasLink
-                      ? () => widget.onOpen(banner.linkUrl)
-                      : null,
+                  banner: widget.banners[i],
+                  onTap: () => showPhotoViewer(
+                    context,
+                    widget.banners,
+                    i,
+                    onOpenLink: widget.onOpen,
+                  ),
                 );
               },
             ),
@@ -131,35 +137,10 @@ class _BannerSlide extends StatelessWidget {
               );
             },
           ),
-          if (banner.title.isNotEmpty)
-            Align(
-              alignment: Alignment.bottomLeft,
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm,
-                ),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.65),
-                    ],
-                  ),
-                ),
-                child: Text(
-                  banner.title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
+          // J2: NO title overlay — the gallery slider shows the photo as-is,
+          // exactly like the events slider. The admin's description is read
+          // in the full-screen viewer (photo_viewer.dart), not burned over
+          // the thumbnail.
         ],
       ),
     );

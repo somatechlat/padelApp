@@ -1,11 +1,11 @@
 {% extends "base_admin.html" %}
-{% block title %}Banners - Andes Padel PRO{% endblock %}
-{% block page_title %}BANNERS PROMOCIONALES{% endblock %}
+{% block title %}Fotos del Club - Andes Padel PRO{% endblock %}
+{% block page_title %}FOTOS DEL CLUB{% endblock %}
 
 {% block content %}
 <div class="section-header">
-  <div class="section-title">Banners de la App</div>
-  <button onclick="document.getElementById('modal-banner').style.display='flex'" class="btn">+ Nuevo Banner</button>
+  <div class="section-title">Galería de Fotos de Andes Padel Club</div>
+  <button onclick="document.getElementById('modal-banner').style.display='flex'" class="btn">+ Nueva Foto</button>
 </div>
 
 <!-- Modal Nuevo Banner -->
@@ -19,14 +19,14 @@
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">IMAGEN (obligatoria)</label>
         <input type="file" name="image" accept="image/*" required style="font-size: 14px;">
 
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TITULO ES</label>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TITULO ES (opcional — NO se muestra en la app)</label>
         <input type="text" name="title_es" placeholder="Ej. Torneo de Verano">
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TITULO EN</label>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TITULO EN (opcional — NO se muestra en la app)</label>
         <input type="text" name="title_en">
 
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">SUBTITULO ES</label>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">DESCRIPCION DE LA FOTO (ES)</label>
         <input type="text" name="subtitle_es">
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">SUBTITULO EN</label>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">DESCRIPCION DE LA FOTO (EN)</label>
         <input type="text" name="subtitle_en">
 
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TIPO DE ENLACE</label>
@@ -76,14 +76,14 @@
         </div>
         <input type="hidden" name="remove_image" id="edit-remove-banner-image" value="0">
 
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TITULO ES</label>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TITULO ES (opcional — NO se muestra en la app)</label>
         <input type="text" name="title_es" id="edit-title-es">
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TITULO EN</label>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TITULO EN (opcional — NO se muestra en la app)</label>
         <input type="text" name="title_en" id="edit-title-en">
 
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">SUBTITULO ES</label>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">DESCRIPCION DE LA FOTO (ES)</label>
         <input type="text" name="subtitle_es" id="edit-subtitle-es">
-        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">SUBTITULO EN</label>
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">DESCRIPCION DE LA FOTO (EN)</label>
         <input type="text" name="subtitle_en" id="edit-subtitle-en">
 
         <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">TIPO DE ENLACE</label>

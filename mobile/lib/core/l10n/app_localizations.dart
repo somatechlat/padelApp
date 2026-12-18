@@ -1913,7 +1913,7 @@ abstract class AppLocalizations {
   /// No description provided for @levelMismatchMessage.
   ///
   /// In es, this message translates to:
-  /// **'No puedes inscribirte con tu nivel o categoría actual. Si crees que es un error o necesitas un upgrade, contacta al administrador.'**
+  /// **'Si crees que esto es un error, puedes pedir una modificación de tu nivel y demás en la parte administrativa.'**
   String get levelMismatchMessage;
 
   /// No description provided for @acceptPolicies.
@@ -2059,6 +2059,24 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No se pudieron cargar los eventos y noticias.'**
   String get feedLoadError;
+
+  /// No description provided for @levelMismatchTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'No puedes inscribirte en este torneo/liga/queda'**
+  String get levelMismatchTitle;
+
+  /// No description provided for @leaveEvent.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya no me apunto'**
+  String get leaveEvent;
+
+  /// No description provided for @openLink.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir enlace'**
+  String get openLink;
 }
 
 class _AppLocalizationsDelegate

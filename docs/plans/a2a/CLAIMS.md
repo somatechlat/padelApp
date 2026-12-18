@@ -42,3 +42,15 @@
 | apps/adminpanel/views/{settings,dashboard,reports}.py, templates/adminpanel/{settings,dashboard,reports}.html | agent-notif | F5/F6/F9 UI, C10 widgets, H3 |
 | mobile/** | agent-mobile | every APP row (slider, profile, push, de-hardcoding I1–I11) |
 | docs/plans/**, padel/**, Makefile, docker deploy, store/** | coordinator-malla-v8 | integration, prod deploy, iOS publish |
+
+## 2026-12-17 malla-fixes-ronda2 — ACTIVE (operator-ordered fixes + full deploy)
+
+> Operator ordered the whole remaining malla implemented, validated in the iOS
+> simulator and published (Android APK to the landing, iOS to the Store).
+
+| Path | Owner | Scope |
+|---|---|---|
+| apps/events/**, locale/** | agent-fixes | A4 strict level match + message, gettext catalogues |
+| apps/notifications/**, apps/bookings/services.py | agent-fixes | F10 admin cancellation alert |
+| apps/reports/services.py, apps/adminpanel/{views/dashboard.py,templates/adminpanel/{dashboard,calendar,payments,banners}.html,templates/base_admin.html} | agent-fixes | C10 users-per-channel, C12 canal badge, J5 Fotos del Club admin |
+| mobile/lib/**, mobile/integration_test/** | agent-fixes | J gallery, B13/B14, A4 dialog, C13 breakdown, emoji/latency/toast bugs |

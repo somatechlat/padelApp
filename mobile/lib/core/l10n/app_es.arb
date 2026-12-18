@@ -365,7 +365,7 @@
   "changeRequestSubmit": "Enviar solicitud",
   "changeRequestSent": "Solicitud enviada. El administrador la revisará.",
   "changeRequestRequired": "Escribe el motivo de tu solicitud",
-  "levelMismatchMessage": "No puedes inscribirte con tu nivel o categoría actual. Si crees que es un error o necesitas un upgrade, contacta al administrador.",
+  "levelMismatchMessage": "Si crees que esto es un error, puedes pedir una modificación de tu nivel y demás en la parte administrativa.",
   "acceptPolicies": "Acepto las políticas de cancelación",
   "acceptPoliciesRequired": "Debes aceptar las políticas de cancelación",
   "cancellationPolicies": "Políticas de cancelación",
@@ -417,5 +417,8 @@
   "categoriesLoadError": "No se pudieron cargar las categorías del club — contacta al administrador.",
   "apiContractError": "El servidor no devolvió los datos esperados — contacta al administrador.",
   "priceContractError": "El servidor no devolvió el detalle del precio — no se puede continuar. Contacta al administrador.",
-  "feedLoadError": "No se pudieron cargar los eventos y noticias."
+  "feedLoadError": "No se pudieron cargar los eventos y noticias.",
+  "levelMismatchTitle": "No puedes inscribirte en este torneo/liga/queda",
+  "leaveEvent": "Ya no me apunto",
+  "openLink": "Abrir enlace"
 }

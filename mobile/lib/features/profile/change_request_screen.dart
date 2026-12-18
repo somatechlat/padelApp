@@ -120,7 +120,7 @@ Future<void> showLevelMismatchDialog(BuildContext context) async {
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: Text(l10n.changeRequestTitle),
+      title: Text(l10n.levelMismatchTitle),
       content: Text(l10n.levelMismatchMessage),
       actions: [
         TextButton(

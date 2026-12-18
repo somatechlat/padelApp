@@ -365,7 +365,7 @@
   "changeRequestSubmit": "Send request",
   "changeRequestSent": "Request sent. The administrator will review it.",
   "changeRequestRequired": "Enter the reason for your request",
-  "levelMismatchMessage": "You cannot sign up with your current level or category. If you think this is a mistake or you need an upgrade, contact the administrator.",
+  "levelMismatchMessage": "If you believe this is a mistake, you can request a change to your level and more from the admin area.",
   "acceptPolicies": "I accept the cancellation policy",
   "acceptPoliciesRequired": "You must accept the cancellation policy",
   "cancellationPolicies": "Cancellation policy",
@@ -417,5 +417,8 @@
   "categoriesLoadError": "The club categories could not be loaded — contact the administrator.",
   "apiContractError": "The server did not return the expected data — contact the administrator.",
   "priceContractError": "The server did not return the price breakdown — cannot continue. Contact the administrator.",
-  "feedLoadError": "Events and news could not be loaded."
+  "feedLoadError": "Events and news could not be loaded.",
+  "levelMismatchTitle": "You cannot sign up for this tournament/league/match",
+  "leaveEvent": "Count me out",
+  "openLink": "Open link"
 }

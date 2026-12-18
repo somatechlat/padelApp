@@ -49,3 +49,13 @@ Log every commit that touches a claimed path. Never delete or edit entries.
   settings parse, all compose YAML valid, zero STRIPE_ refs in runtime code, 7/7 pure
   secret-validation checks, flutter analyze clean + 70/70. Full make test-dev deferred:
   Docker Desktop was manually paused (env), re-run on request.
+
+## 2026-12-17 — malla-fixes-ronda2 (agent-fixes)
+- fix(events): A4 strict level match (deny lower AND higher), spec message + change-request button (malla A4)
+- feat(notifications): F10 admin email on every cancellation (`admin_booking_cancelled`)
+- feat(admin): C10 dashboard bookings+users per channel (histórico), C12 canal badge in calendar + payments registry
+- feat(admin): J5 "Fotos del Club" admin rename (banners reused as the club photo gallery)
+- feat(mobile): J1–J4 Fotos del Club slider (no title) below RESERVA AHORA + full-screen viewer with navigation
+- feat(mobile): B13 level/category under jugadores, B14 "YA NO ME APUNTO", A4 exact notice
+- fix(mobile): C13 booking breakdown wraps (no cut), proactive JWT refresh (latency), 2s toast (deleted notification)
+- test: backend suite green, flutter 70/70, journey + fixes captures on iOS simulator

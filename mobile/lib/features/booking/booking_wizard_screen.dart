@@ -673,21 +673,19 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        // One row per 30-min segment: `06:00–06:30` on the
-                        // left, its band and per-person hourly rate on the
-                        // right — straight from the server's rows.
-                        for (final seg in breakdown)
-                          if ('${seg['segment_start']}'.isNotEmpty)
-                            _row(
-                              '${seg['segment_start']}–${seg['segment_end']}',
-                              '${seg['band_name']} · '
-                              '${formatMoney(seg['rate'], cfg.currencySymbol)}',
-                            )
-                          else
-                            _row(
-                              '${seg['band_name']}',
-                              formatMoney(seg['rate'], cfg.currencySymbol),
-                            ),
+                        // C13: one compact row per band — consecutive 30-min
+                        // segments of the same band are grouped (06:00–08:30)
+                        // so the detail stays short. Small type, and the text
+                        // WRAPS instead of being cut (no ellipsis): the
+                        // breakdown must stay readable inside the field.
+                        for (final seg in _mergeBreakdown(breakdown))
+                          _segmentRow(
+                            seg.start.isEmpty ? seg.band : '${seg.start}–${seg.end}',
+                            seg.start.isEmpty
+                                ? formatMoney(seg.rate, cfg.currencySymbol)
+                                : '${seg.band} · '
+                                    '${formatMoney(seg.rate, cfg.currencySymbol)}',
+                          ),
                       ],
                     ),
                   ),
@@ -753,6 +751,64 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
           ],
         ),
       ],
+    );
+  }
+
+  /// C13: group consecutive server segments sharing band + rate into one
+  /// display row ("06:00–08:30"), so the breakdown is short and readable.
+  /// Pure presentation — the prices themselves still come verbatim from the
+  /// API rows; nothing is recomputed here.
+  List<({String start, String end, String band, dynamic rate})> _mergeBreakdown(
+      List<Map<String, dynamic>> rows) {
+    final out = <({String start, String end, String band, dynamic rate})>[];
+    for (final seg in rows) {
+      final start = '${seg['segment_start']}';
+      final end = '${seg['segment_end']}';
+      final band = '${seg['band_name']}';
+      final rate = seg['rate'];
+      if (out.isNotEmpty) {
+        final last = out.last;
+        if (last.end == start && last.band == band && last.rate == rate) {
+          out[out.length - 1] =
+              (start: last.start, end: end, band: band, rate: rate);
+          continue;
+        }
+      }
+      out.add((start: start, end: end, band: band, rate: rate));
+    }
+    return out;
+  }
+
+  /// C13: compact breakdown row — smaller type (12) and the text WRAPS onto a
+  /// second line when it needs to; the detail is NEVER cut with an ellipsis.
+  Widget _segmentRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Flexible(
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 12, height: 1.3),
+              softWrap: true,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Flexible(
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                height: 1.3,
+              ),
+              textAlign: TextAlign.end,
+              softWrap: true,
+            ),
+          ),
+        ],
+      ),
     );
   }
 

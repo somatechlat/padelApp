@@ -41,6 +41,8 @@ Origen: revisión completa del código (API Django + admin panel + app Flutter) 
 | B10 | **Emojis** en todos los títulos y descripciones (eventos, torneos, ligas, noticias y cualquier campo de texto): **icono de emoji al final del campo** que abre un selector e inserta el emoji | Además: verificar que nada recorta/escapa emojis (codificación + render) | ADM+APP | 🟡 |
 | B11 | **NOTICIA: pantalla y campos correctos** (hoy solo TÍTULO + CONTENIDO) — especificación exacta en **§ B11** abajo | Modelo + formulario admin + tarjeta/detalle en app | ADM+API+APP | 🟠 |
 | B12 | **Precio de inscripción del torneo por persona** (y cobro) | Campo `price_per_person`, cobro con transferencia/efectivo, visible en la app | API+ADM+APP | 🟠 |
+| B13 | En la tarjeta del torneo/liga, **DEBAJO de “jugadores”**, mostrar el **NIVEL y la CATEGORÍA** que exige el evento (hoy falta) | `required_skill_level_name` + `categories` ya existen en `EventSerializer`; pintarlos en `events_screen.dart` | APP | 🟠 |
+| B14 | Al estar inscrito, el botón cambia a **“YA NO ME APUNTO”** y al pulsarlo **cancela la inscripción** | Estado `joined` → llamada de baja en `TournamentRegistration` / `EventRegistration` | APP+API | 🟠 |
 
 ## § B11 — Pantalla de NOTICIA: cómo debe quedar
 
@@ -81,7 +83,9 @@ al tocar abre el **detalle de la noticia** (imagen, título, cuerpo completo, fe
 | C7 | Checkbox en el modal: reserva por **WHATSAPP** ☐ / **LLAMADA** ☐ — **pueden marcarse uno o los dos** | Campo `Booking.channel` = `app \| whatsapp \| llamada \| mostrador` (multimarca para whatsapp/llamada); el dashboard cuenta cada marca | ADM+API | 🟠 |
 | C8 | Validaciones del guest (nombre ≥2, teléfono obligatorio, correo válido); combo de horas con **solo horarios disponibles** reales. **Duraciones: los valores NO cambian (solo las que ya existen)** pero vienen de C11 ✔ decidido | Hoy el modal lista horas fijas y todos los usuarios | ADM | 🔴 |
 | C11 | **Duraciones de reserva configurables en el ADMIN y cargadas por la app desde la API** (una sola fuente de verdad) | Hoy están **desincronizadas y hardcodeadas**: app = 90/120 (`kBookingDurations`) y admin = 60/90/120. La lista vive en Ajustes del admin; el modal manual y el wizard de la app la usan igual | ADM+API+APP | 🟠 |
-| C10 | Dashboard: contador de reservas por **App / WhatsApp / Llamada** | Widgets por canal | ADM | 🟡 |
+| C10 | Dashboard: contador de reservas por **App / WhatsApp / Llamada / Mostrador** (hoy ya existen las cards `channel_counts`) + **usuarios distintos** que reservaron por cada canal | `ReportService.bookings_by_channel` + nuevo conteo de usuarios por canal en `dashboard.html` | ADM | 🟡 |
+| C12 | **Registro de reservas (calendario): columna/badge CLARO de CANAL** (App / WhatsApp / Llamada / Mostrador) en cada reserva — hoy solo un texto de 9px casi invisible | `calendar.html`: badge de canal igual que “PAGADO”, visible en cada fila de reserva | ADM | 🟠 |
+| C13 | **Desglose del cobro en el flujo de reserva ilegible / se corta** en el campo: el detalle de por qué cuesta eso la reserva (segmentos por franja) se recorta. **Texto más pequeño**, sin cortes (wrap completo), formato compacto por línea | `booking_wizard_screen.dart`: resumen del desglose con tipografía menor y ajuste de línea — sin `ellipsis`/`overflow` que corte | APP | 🟠 |
 
 ## D. Usuarios, roles y sesión
 
@@ -134,16 +138,18 @@ al tocar abre el **detalle de la noticia** (imagen, título, cuerpo completo, fe
 | F4 | **Quitar el push a administradores** (no hay app admin) y dejar **correo por cada reserva** a los roles elegidos. El push sigue solo para el cliente en la app | | API | 🟠 |
 | F9 | **Configurable en SETTINGS** (admin): **casillas por rol** para recibir aviso de ventas por correo, con **superadmin y dueño marcados por defecto** ✔ decidido | Nueva opción en `/adminpanel/settings/` (Ajustes): superadmin ☑, dueño ☑ (gerente/recepcionista opcional, sin marcar) | ADM+API | 🟠 |
 | F5 | **Textos de los correos** (marca, saludo Ambato, datos del club) **editables desde SETTINGS** por el administrador, con los textos actuales como valores por defecto | Nueva sección en `/adminpanel/settings/` (Ajustes) para editar el cuerpo de cada correo; hoy están hardcodeados en `apps/notifications/services.py` + `apps/users/emails.py` | ADM+API | 🟠 |
-| F6 | Detalle técnico de F5: plantillas guardadas en BD con fallback a defaults + i18n es/en | Pruebas: un correo editado se envía con el texto nuevo | API | 🟡 |
+| F6 | Detalle técnico de F5: plantillas guardadas en BD como **fuente de verdad (SIN fallback silencioso)** — la fila editada ES el contenido; los defaults del código solo **siembran** (`manage.py seed_email_templates` / botón “Restaurar textos”), i18n es/en ✔ implementado | | API | 🟡 |
 | F7 | El correo de reserva incluye la **política de cancelación** configurada en el admin | `CancellationPolicy` vigente | API | 🟠 |
 | F8 | Al reservar: **aceptar políticas de cancelación** (checkbox obligatorio + registro de aceptación) | | APP+API | 🟠 |
+| F10 | **CANCELACIONES por correo + notificación**: toda cancelación (del usuario en la app, del admin en el calendario, o automática) avisa **AL USUARIO** por email + push + in-app **y A LOS ADMINS por email** (hoy el admin NO se entera de las cancelaciones) | `BookingService.cancel` añade `notify_admins_task` con nueva plantilla `admin_booking_cancelled` (editable en Ajustes, mismo sistema F5); `booking_cancelled` al usuario ya incluye email | API | 🔴 |
+| F11 | **Reserva de invitado (WhatsApp/teléfono, sin cuenta) → confirmación por correo al indicado** con **el mismo texto y estados que las demás reservas** (pago en cancha o transferencia), sin credenciales | Ya codificado vía `BookingService.confirm` (C6b): `notify_task("booking_confirmed")` → email al `user.email` del guest aunque esté sin verificar. **Verificar en producción** + dejar constancia | API | 🟠 |
 
 ## G. App — Home y perfil
 
 | # | Cambio | Detalle | Dónde | Prio |
 |---|---|---|---|---|
-| G1 | El botón del saludo (“Hola, …”) es **el mismo** botón **RESERVAR AHORA** → abre el wizard | Hoy son widgets separados | APP | 🟡 |
-| G2 | Debajo de “Reservar ahora”: **imágenes del club** | Galería desde admin/Venue | APP+ADM | 🟡 |
+| G1 | El botón del saludo (“Hola, …”) es **el mismo** botón **RESERVAR AHORA** → abre el wizard. **Además se RESTAURA el botón grande “RESERVA AHORA” al final del home** (se borró sin pedirlo en `bf4ece3`): **ambos conviven — NUNCA eliminar el hero NI el botón grande** | `home_screen.dart` + `reserve_button.dart` (restaurado) | APP | 🟡 |
+| G2 | **DEBAJO del botón grande “RESERVA AHORA”**: slider **“FOTOS DEL CLUB”** (ver § J — reutilizando banners, sin título, visor a pantalla completa) | Orden final home: hero → slider unificado → club info → **RESERVA AHORA** → **Fotos del Club** | APP+ADM | 🟠 |
 
 ## H. Panel y reportes
 
@@ -186,13 +192,15 @@ i18n (no son configuración de negocio) ✔.
 > El slider lleva **solo las fotos, SIN título** (igual que el slider de eventos); en el
 > admin se pone la **descripción de la foto**. Al pulsar una foto se ve **a pantalla
 > completa** y se **navega** entre fotos.
+> **POSICIÓN EXACTA en home: DEBAJO del botón grande "RESERVA AHORA"** (al final del
+> home). El hero sigue siendo CTA y el botón grande se restaura — nada se elimina.
 
 | # | Requisito | Detalle de implementación | Ámbito | Prio |
 |---|---|---|---|---|
 | J1 | **Transformar la sección de BANNERS en Galería de Fotos** (reutilizar `PromoBanner`, no rehacer) | Renombrar/reusar modelo+API `/banners/`+admin como galería; `subtitle_i18n` = descripción de la foto | API+ADM+APP | 🟠 |
 | J2 | **Slider solo con las fotos, SIN título** (igual que el slider de eventos) | `BannerCarousel`/`feed_slider`: mostrar solo `image`, sin overlay de título | APP | 🟠 |
 | J3 | **Visor a pantalla completa**: al pulsar una foto se abre completa y se **navega** (siguiente/anterior) | PageView + zoom sobre las fotos de `/banners/` | APP | 🟠 |
-| J4 | **Punto de entrada**: enlace/botón **“Galería de Fotos de Andes Padel Club”** bajo el botón azul “Reservar cancha” (tras WhatsApp) en la sección del club | `club_section.dart`: CTA bajo `_BookCourtButton` que abre la galería | APP | 🟠 |
+| J4 | **POSICIÓN**: el slider de fotos va **DEBAJO del botón grande "RESERVA AHORA"** (último elemento del home) | `home_screen.dart`: orden final = hero → slider unificado → club info → botón RESERVA AHORA → **slider Fotos del Club** | APP | 🟠 |
 | J5 | **Admin**: descripción de la foto (etc.) — reutilizar el admin de `PromoBanner` (campo `subtitle_i18n`) | Sin admin nuevo; se reusa la gestión de banners existente | ADM | 🟠 |
 | J6 | *(opcional)* Subida de fotos por usuarios (si se quiere además del admin) | Extender con `POST /gallery/`; hoy con el admin de banners ya hay galería | API+APP | 🟡 |
 

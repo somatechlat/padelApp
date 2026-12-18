@@ -30,22 +30,27 @@
   <div class="card">
     <div class="card-label">App</div>
     <div class="card-value">{{ channel_counts.app }}</div>
+    <div class="card-label" style="margin-top: 6px;">Histórico: {{ channel_totals.app }} reservas · {{ channel_users.app }} usuarios</div>
   </div>
   <div class="card">
     <div class="card-label">WhatsApp</div>
     <div class="card-value">{{ channel_counts.whatsapp }}</div>
+    <div class="card-label" style="margin-top: 6px;">Histórico: {{ channel_totals.whatsapp }} reservas · {{ channel_users.whatsapp }} usuarios</div>
   </div>
   <div class="card">
     <div class="card-label">Llamada</div>
     <div class="card-value">{{ channel_counts.llamada }}</div>
+    <div class="card-label" style="margin-top: 6px;">Histórico: {{ channel_totals.llamada }} reservas · {{ channel_users.llamada }} usuarios</div>
   </div>
   <div class="card">
     <div class="card-label">Mostrador</div>
     <div class="card-value">{{ channel_counts.mostrador }}</div>
+    <div class="card-label" style="margin-top: 6px;">Histórico: {{ channel_totals.mostrador }} reservas · {{ channel_users.mostrador }} usuarios</div>
   </div>
   <div class="card">
     <div class="card-label">Sin Canal</div>
     <div class="card-value" style="color: var(--text-muted);">{{ channel_counts.sin_canal }}</div>
+    <div class="card-label" style="margin-top: 6px; color: var(--text-muted);">Histórico: {{ channel_totals.sin_canal }} reservas · {{ channel_users.sin_canal }} usuarios</div>
   </div>
 </div>
 

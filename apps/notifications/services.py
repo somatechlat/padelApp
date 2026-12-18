@@ -152,6 +152,12 @@ MESSAGE_TEMPLATES = {
         gettext_noop("Nueva reserva"),
         gettext_noop("Nueva reserva de {user}: {court} el {date} a las {time} ({duration} min)."),
     ),
+    "admin_booking_cancelled": (
+        gettext_noop("Reserva cancelada"),
+        gettext_noop(
+            "Reserva de {user} cancelada: {court} el {date} a las {time} (#{booking_id})."
+        ),
+    ),
     "admin_cash_booking": (
         gettext_noop("Reserva pago en el establecimiento"),
         gettext_noop(
