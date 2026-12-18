@@ -26,3 +26,14 @@ Log every commit that touches a claimed path. Never delete or edit entries.
 - Android: APK firmado → landing `app./padelapp.apk` (sin Play Store a petición del operador).
 - **iOS 1.1.0 (build 15) EN REVISIÓN con Apple** (`WAITING_FOR_REVIEW`): train 1.1 creado, build 15 adjunto, What's New en-US + es-MX. Fix de compilación `AppDelegate.swift` (override de `willPresent` contra el FlutterAppDelegate nuevo — commit `9aaf7c0`). Aviso 90725 (SDK): aceptado; exigencia iOS 27 SDK desde abril 2027, sin acción hoy.
 - **Android APK release firmado** (CN=Andes Padel, API prod) publicado en la landing: `/opt/padelapp/landing/padelapp.apk` (58.7 MB, respaldo `.prev`), `https://app.andespadelclub.com/padelapp.apk` → 200 con el tamaño nuevo. Sin Play Store a petición del operador.
+
+## 2026-12-17 — padelApp-dev
+- `7f0932e` fix: GET /api/club/ emits config.time_groups from admin SiteConfig (contract
+  gap behind the client's "Error de configuracion del club"); app-side purge of every
+  hardcoded business value (breakdown segment contract, booking invalidation, duration/
+  age/upload limits from admin config, strict money/refresh parsing, no Stripe strings).
+  Tests: Django 641+ green (make test-dev EXIT=0), flutter 70/70, analyze clean.
+- Prod deploy 140.82.15.48 (/opt/padelapp, andespadel-prod-*): `7f0932e` live, migrate
+  common applied, backend/worker/beat rebuilt, nginx restarted.
+  Verified: https://app.andespadelclub.com/api/club/ -> config.time_groups
+  {morning_until: 12, afternoon_until: 18}.
