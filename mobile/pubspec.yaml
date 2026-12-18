@@ -49,6 +49,13 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/emoji/
+
+  # B10: emoji palette images (Twemoji, CC-BY 4.0 artwork). The picker shows
+  # colored emoji artwork and inserts the real emoji character as text —
+  # native emoji fonts render that text on devices. (Color-emoji font
+  # rendering cannot be relied on in the iOS 26.3 simulator runtime, which
+  # ships a broken AppleColorEmoji: flutter/flutter#183828.)
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

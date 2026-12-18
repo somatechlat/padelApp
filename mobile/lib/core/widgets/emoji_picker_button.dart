@@ -12,6 +12,14 @@ const List<String> kEmojiPalette = [
   '✅', '❌', '⏰', '📅', '📍', '💰', '🎁', '🎯',
 ];
 
+/// Twemoji asset file name for an emoji string: lowercase hex code points
+/// joined with '-', with VS-16 (U+FE0F) dropped (Twemoji omits it).
+String _assetName(String emoji) => emoji
+    .runes
+    .map((c) => c.toRadixString(16))
+    .where((hex) => hex != 'fe0f')
+    .join('-');
+
 /// B10: emoji button shown at the end of free-text fields. Opens a small
 /// palette and inserts the picked emoji at the cursor position — the app has
 /// no event-creation forms of its own, so this is wired where users type
@@ -51,7 +59,15 @@ class EmojiPickerButton extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   onTap: () => Navigator.of(dialogContext).pop(e),
                   child: Center(
-                    child: Text(e, style: const TextStyle(fontSize: 22)),
+                    child: Image.asset(
+                      'assets/images/emoji/${_assetName(e)}.png',
+                      width: 28,
+                      height: 28,
+                      errorBuilder: (_, __, ___) => Text(
+                        e,
+                        style: const TextStyle(fontSize: 22),
+                      ),
+                    ),
                   ),
                 ),
             ],
