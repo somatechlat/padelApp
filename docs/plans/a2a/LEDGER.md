@@ -90,3 +90,14 @@ Log every commit that touches a claimed path. Never delete or edit entries.
 - enforce: release_ipa.sh guards — G1 fatal on MAJOR unless ALLOW_MAJOR_BUMP=1
   + MAJOR_BUMP_REASON; G2 warns on PATCH bumps containing feat: commits;
   INVALID (non-increasing) fatal. bash -n clean, classifier tested.
+
+## 2026-12-18 store-review-1.2.0 — release live + metadata non-conformity found
+
+- iOS 1.2.0 (build 16) APPROVED and LIVE on the App Store (submission
+  c7235ad1 COMPLETE; READY_FOR_DISTRIBUTION 2026-12-18T20:27Z). Store URL:
+  https://apps.apple.com/app/id6806321664
+- review finding (LIM-04): live listing descriptions (es-MX + en-US) falsely
+  claim card payments (scope = transfer + cash only) and pt/ca languages
+  (dropped in ae485da). Live metadata is locked (API 409 STATE_ERROR); fix
+  rides the reserved 1.2.1 PATCH (metadata + Twemoji palette).
+- docs(srs): 09 record updated — LIM-03 closed, LIM-04 opened.
